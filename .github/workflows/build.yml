@@ -23,11 +23,10 @@ jobs:
         ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
         BRANCH: gh-pages
         FOLDER: dist
-    - name: DeployWWW
-      uses: JamesIves/github-pages-deploy-action@releases/v3
+    - name: DeployWWW     # 部署到另一个仓库（使用 SSH）
+      uses: JamesIves/github-pages-deploy-action@v4
       with:
-        SSH: true
-        BRANCH: gh-pages
-        FOLDER: dist
-        REPOSITORY_NAME: RedStarMC/redstarmc.github.io
-        SSH_KEY: ${{ secrets.DEPLOY_KEY }}
+        ssh-key: ${{ secrets.DEPLOY_KEY }}
+        branch: gh-pages
+        folder: dist
+        repository-name: RedStarMC/redstarmc.github.io
