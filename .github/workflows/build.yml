@@ -17,9 +17,17 @@ jobs:
     - name: Install and Build
       run: npm install && npm run build
     # 塞进gh-pages分支 (即部署到GitPage) 
-    - name: Deploy
+    - name: DeployLocate
       uses: JamesIves/github-pages-deploy-action@releases/v3
       with:
         ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
         BRANCH: gh-pages
         FOLDER: dist
+    - name: DeployWWW
+      uses: JamesIves/github-pages-deploy-action@releases/v3
+      with:
+        SSH: true
+        BRANCH: gh-pages
+        FOLDER: dist
+        REPOSITORY_NAME: RedStarMC/redstarmc.github.io
+        SSH_KEY: ${{ secrets.DEPLOY_KEY }}
