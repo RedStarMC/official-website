@@ -27,6 +27,7 @@
       />
       <StaffSection
           :current-index="currentSection"
+          @next="scrollToSection(4)"
           @prev="scrollToSection(2)"
           @top="scrollToSection(0)"
           @navigate="scrollToSection"
@@ -58,12 +59,6 @@ void containerRef
 .snap-container {
   height: 100vh;
   overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-}
-
-.snap-container > section,
-.snap-container > footer {
-  scroll-snap-align: start;
+  scroll-behavior: auto;
 }
 </style>

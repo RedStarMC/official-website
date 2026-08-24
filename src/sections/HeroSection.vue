@@ -18,29 +18,30 @@
 <!---->
     <!-- 欢迎文字区：从左向右浮入 / 向左滑出 / 从左滑入 -->
     <div
-      :class="['absolute left-[4%] bottom-[10%] z-10 flex flex-col', welcomeAnim]"
-      style="width: 33%"
+      :class="['absolute left-[5%] bottom-[12.5%] z-10 flex flex-col', welcomeAnim]"
+      style="width: 35%"
     >
+      <!-- 顶部装饰：红线 + 黄点（视觉起点） -->
       <div class="flex items-center gap-2">
         <span class="h-[4px] w-[clamp(32px,3.33vw,56px)] rounded-full bg-brand-red"></span>
         <span class="h-3 w-3 rounded-full bg-brand-yellow"></span>
       </div>
 <!---->
-      <div class="flex flex-col leading-[1.1] tracking-[2px]" style="margin-top: 2.5vw">
+      <div class="flex flex-col leading-[1.1] tracking-[2px]" style="margin-top: clamp(16px, 1.8vw, 28px)">
         <span
           class="font-noto font-bold text-white"
           style="font-size: clamp(1.5rem, 3vw, 2.5rem)"
         >
           欢迎来到
         </span>
-        <div class="font-bebas" style="font-size: clamp(2.5rem, 6vw, 5rem)">
+        <div class="font-bebas" style="font-size: clamp(2.5rem, 6vw, 5rem); margin-top: 4px">
           <span class="text-brand-red">RED</span>
           <span class="text-white">STAR</span>
           <span class="text-brand-yellow">MC</span>
         </div>
       </div>
 <!---->
-      <div class="flex items-start gap-2" style="margin-top: 1vw">
+      <div class="flex items-start gap-2" style="margin-top: clamp(12px, 1.2vw, 20px)">
         <p
           class="font-noto leading-[1.56] text-white/89"
           style="font-size: clamp(0.875rem, 1.25vw, 1.125rem); width: 100%"
@@ -50,7 +51,7 @@
         <span class="h-2 w-2 shrink-0 rounded-full bg-brand-purple" style="margin-top: 2.64vw"></span>
       </div>
 <!---->
-      <div class="flex items-center gap-2" style="margin-top: 2.5vw">
+      <div class="flex items-center gap-2" style="margin-top: clamp(16px, 1.8vw, 28px)">
         <span class="h-[2px] w-[clamp(40px,4.44vw,72px)] rounded-full bg-white/30"></span>
         <span class="h-2 w-2 rounded-full bg-brand-yellow"></span>
       </div>

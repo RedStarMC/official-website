@@ -14,10 +14,39 @@ export function useScrollSections(): UseScrollSectionsReturn {
     const sections = ['hero', 'community', 'architecture', 'staff', 'footer']
     const isScrolling = ref(false)
 
-    const SCROLL_COOLDOWN = 300
+    const SCROLL_COOLDOWN = 900
+    const SCROLL_DURATION = 800
     const WHEEL_THRESHOLD = 40
     let wheelAccumulated = 0
     let wheelResetTimer: ReturnType<typeof setTimeout> | null = null
+    let rafId: number | null = null
+
+    // 自定义缓动：easeInOutQuint（五次方），起步/收尾极柔，中间平滑加速
+    function easeInOutQuint(t: number): number {
+        return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2
+    }
+
+    // rAF 自绘滚动动画（替代浏览器原生 smooth，曲线完全可控）
+    function animateScrollTo(targetTop: number, duration: number = SCROLL_DURATION) {
+        const container = containerRef.value
+        if (!container) return
+        const startTop = container.scrollTop
+        const delta = targetTop - startTop
+        const startTime = performance.now()
+
+        function step(now: number) {
+            const progress = Math.min((now - startTime) / duration, 1)
+            const eased = easeInOutQuint(progress)
+            ;(container as HTMLElement).scrollTop = startTop + delta * eased
+            if (progress < 1) {
+                rafId = requestAnimationFrame(step)
+            } else {
+                rafId = null
+            }
+        }
+
+        rafId = requestAnimationFrame(step)
+    }
 
     // 导航栏高亮 ID（footer 映射为 staff）
     const navActiveId = computed(() => {
@@ -45,10 +74,7 @@ export function useScrollSections(): UseScrollSectionsReturn {
 
         const container = containerRef.value
         if (container) {
-            container.scrollTo({
-                top: getSectionScrollTop(index),
-                behavior: 'smooth'
-            })
+            animateScrollTo(getSectionScrollTop(index))
         }
 
         setTimeout(() => {
@@ -68,6 +94,22 @@ export function useScrollSections(): UseScrollSectionsReturn {
 
     // -------- 事件处理 ----------
     function handleWheel(e: WheelEvent) {
+        // 如果滚轮落在内部可滚动区域（如最新动态列表），且该区域还能继续滚动，
+        // 则让内部列表先滚动，不触发页面切换（也不阻止默认行为）
+        const target = e.target as HTMLElement | null
+        const inner = target?.closest?.('.inner-scroll') as HTMLElement | null
+        if (inner) {
+            const canScrollDown = inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1
+            const canScrollUp = inner.scrollTop > 1
+            if ((e.deltaY > 0 && canScrollDown) || (e.deltaY < 0 && canScrollUp)) {
+                return
+            }
+            // 内部列表已到边界：继续往下走，触发页面切换
+        }
+
+        // 非 passive：阻止原生滚动，完全由 JS 控制每次滚动一屏，避免原生+JS 叠加卡顿
+        e.preventDefault()
+
         if (isScrolling.value) {
             wheelAccumulated = 0
             if (wheelResetTimer) clearTimeout(wheelResetTimer)
@@ -127,11 +169,14 @@ export function useScrollSections(): UseScrollSectionsReturn {
     }
 
     // IntersectionObserver 更新当前 section
+    // 滚动动画进行中（isScrolling=true）不更新，避免 0->1->0->1 抖动破坏动效状态机；
+    // 动画结束后 isScrolling=false，observer 会以最终位置修正一次
     const observerCallback = (entries: IntersectionObserverEntry[]) => {
+        if (isScrolling.value) return
         entries.forEach((entry) => {
             if (entry.isIntersecting) {
                 const index = sections.indexOf(entry.target.id)
-                if (index !== -1) {
+                if (index !== -1 && index !== currentSection.value) {
                     currentSection.value = index
                 }
             }
@@ -144,7 +189,7 @@ export function useScrollSections(): UseScrollSectionsReturn {
     onMounted(() => {
         const container = containerRef.value
         if (container) {
-            container.addEventListener('wheel', handleWheel, { passive: true })
+            container.addEventListener('wheel', handleWheel, { passive: false })
             container.addEventListener('touchstart', handleTouchStart, { passive: true })
             container.addEventListener('touchend', handleTouchEnd, { passive: true })
         }
@@ -153,7 +198,7 @@ export function useScrollSections(): UseScrollSectionsReturn {
         observer = new IntersectionObserver(observerCallback, {
             root: container,
             rootMargin: '-40% 0px -40% 0px',
-            threshold: 0,
+            threshold: 0.5,
         })
 
         sections.forEach((id) => {
@@ -163,6 +208,10 @@ export function useScrollSections(): UseScrollSectionsReturn {
     })
 
     onUnmounted(() => {
+        if (rafId !== null) {
+            cancelAnimationFrame(rafId)
+            rafId = null
+        }
         const container = containerRef.value
         if (container) {
             container.removeEventListener('wheel', handleWheel)

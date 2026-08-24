@@ -3,253 +3,535 @@
       id="staff"
       class="relative flex h-screen w-full min-w-[320px] flex-col overflow-hidden"
   >
-    <!-- 背景图：模糊 + 圆角 -->
-    <img
-        :src="bgImage"
-        alt=""
-        class="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        :style="{
-        borderRadius: 'clamp(20px, 4.1vw, 59px)',
-        filter: 'blur(10px)',
-      }"
-    />
-
-    <!-- 头部容器 -->
+    <!-- 背景容器 -->
     <div
-        class="absolute z-10"
-        style="left: 2.92%; top: 5%; width: 97.08%; height: clamp(300px, 44.73vh, 458px);"
+        class="pointer-events-none absolute inset-0"
+        :style="{ borderRadius: 'clamp(20px, 4.1vw, 59px)' }"
+    >
+      <!-- 背景图：双层交叉淡化（新图淡入叠加，旧图被盖住） -->
+      <img
+          :key="'bg-' + activeBg"
+          :src="activeBg"
+          alt=""
+          class="staff-bg-layer h-full w-full object-cover"
+          :style="{ filter: 'blur(14px)', transform: 'scale(1.3)' }"
+      />
+      <div class="absolute inset-0" style="background: rgba(20, 12, 30, 0.35);"></div>
+      <!-- 白色羽化边：沿着圆角向外渐变到白色（模拟原版柔和边缘） -->
+      <div
+          class="pointer-events-none absolute inset-0"
+          :style="{
+            borderRadius: 'clamp(20px, 4.1vw, 59px)',
+            boxShadow: '0 0 0 1px rgba(255,255,255,0.08), 0 0 clamp(24px, 4vw, 60px) rgba(255,255,255,0.45), 0 0 clamp(48px, 8vw, 120px) rgba(255,255,255,0.22)',
+          }"
+      ></div>
+    </div>
+
+    <!-- ===== 管理组成员区（flex 横排 + 错落，图与标签一体） ===== -->
+    <div
+        class="absolute z-10 flex flex-col items-center"
+        style="left: 50%; top: 7%; transform: translateX(-50%); width: 96%; max-width: 1300px;"
     >
       <!-- 标题行 -->
-      <div class="flex items-center" style="height: clamp(48px, 6.25vh, 64px); margin-left: 0.43%;">
+      <div class="flex items-center self-start" style="margin-left: 0.5%; height: clamp(44px, 5.5vh, 60px);">
         <div
-            class="flex items-center justify-center rounded-xl border border-white/20 bg-brand-purple/20"
-            style="width: clamp(32px, 3.33vw, 48px); height: clamp(32px, 3.33vw, 48px);"
+            class="flex items-center justify-center rounded-xl border border-white/20"
+            style="width: clamp(32px, 3.33vw, 48px); height: clamp(32px, 3.33vw, 48px); background: rgba(244,114,182,0.2);"
         >
-          <img
-              :src="headerIcon"
-              alt="staff"
-              style="width: clamp(16px, 1.67vw, 24px); height: clamp(16px, 1.67vw, 24px);"
-          />
+          <img :src="headerIcon" alt="staff" style="width: clamp(16px, 1.67vw, 24px); height: clamp(16px, 1.67vw, 24px);" />
         </div>
         <div class="flex flex-col" style="margin-left: clamp(12px, 1.11vw, 16px);">
-          <span
-              class="font-space font-bold text-brand-gold whitespace-nowrap"
-              style="font-size: clamp(1.5rem, 2.5vw, 2.25rem); line-height: clamp(2rem, 3.47vh, 2.5rem); letter-spacing: -0.03em;"
-          >
+          <span class="font-space font-bold text-brand-gold whitespace-nowrap" style="font-size: clamp(1.5rem, 2.5vw, 2.25rem); line-height: 1.1; letter-spacing: -0.03em;">
             管理组成员
           </span>
-          <span
-              class="font-jetbrains text-brand-purple/60 whitespace-nowrap"
-              style="font-size: clamp(0.75rem, 0.97vw, 0.875rem); line-height: clamp(1rem, 1.39vh, 1.25rem); letter-spacing: 0.07em; margin-top: clamp(2px, 0.14vw, 4px);"
-          >
+          <span class="font-jetbrains whitespace-nowrap" style="font-size: clamp(0.75rem, 0.97vw, 0.875rem); letter-spacing: 0.07em; color: rgba(244,114,182,0.7);">
             STAFF MEMBERS
           </span>
         </div>
       </div>
 
       <!-- 分隔线 -->
-      <div
-          class="bg-brand-purple/30"
-          style="margin-left: 3.33%; margin-top: clamp(8px, 0.69vh, 10px); height: 2px; width: clamp(64px, 8.89vw, 128px);"
-      ></div>
+      <div class="bg-brand-purple/30 self-start" style="margin-left: 0.5%; margin-top: clamp(6px, 0.6vh, 8px); height: 2px; width: clamp(64px, 8.89vw, 128px);"></div>
 
-      <!-- 4 张肖像图 -->
-      <img
-          v-for="(p, i) in portraits"
-          :key="i"
-          :src="p.src"
-          alt="staff"
-          class="absolute rounded object-cover"
-          :style="{
-          left: p.left,
-          top: p.top,
-          width: p.width,
-          aspectRatio: p.ratio,
-          zIndex: p.z,
-        }"
-      />
-
-      <!-- 成员信息标签 -->
-      <div
-          class="absolute z-5 flex"
-          style="left: 14%; top: 83%; width: 70.89%; gap: clamp(8px, 1.06vw, 15px);"
-      >
+      <!-- 4 成员：flex 横排，偶数位下移形成错落，hover 缩放提亮 -->
+      <div class="flex items-end justify-center" style="gap: clamp(12px, 2vw, 32px); margin-top: clamp(14px, 2vh, 26px);">
         <div
             v-for="(member, i) in members"
-            :key="i"
-            class="flex flex-col"
-            style="flex: 1;"
+            :key="member.username + i"
+            class="flex flex-col items-center cursor-pointer"
+            :style="{ transform: i % 2 === 1 ? 'translateY(clamp(10px, 2vh, 26px))' : 'none' }"
+            @mouseenter="hoveredPortrait = i"
+            @mouseleave="hoveredPortrait = -1"
+            @click="openMemberDetail(i)"
         >
-          <span
-              class="font-inter font-bold text-brand-pink whitespace-nowrap"
-              style="font-size: clamp(0.875rem, 1.25vw, 1.125rem); line-height: 1.4; letter-spacing: 0.28em;"
-          >
-            {{ member.name }}
-          </span>
-          <span
-              class="font-jetbrains text-brand-pink whitespace-nowrap"
-              style="font-size: clamp(0.625rem, 0.83vw, 0.75rem); line-height: 1.33; letter-spacing: 0.08em;"
-          >
-            {{ member.username }}
-          </span>
-          <span
-              class="flex items-center justify-center rounded-full font-inter font-semibold text-brand-pink whitespace-nowrap"
+          <!-- 竖版大图（无框无阴影） -->
+          <div
+              :ref="(el) => setPortraitRef(i, el)"
+              class="overflow-hidden rounded-xl"
               :style="{
-              background: 'linear-gradient(101.06deg, rgba(244,114,182,0.2) 0%, rgba(168,85,247,0.2) 100%)',
-              border: '1px solid rgba(244, 114, 182, 0.3)',
-              fontSize: 'clamp(0.625rem, 0.83vw, 0.75rem)',
-              lineHeight: '1.33',
-              letterSpacing: '0.36em',
-              marginTop: 'clamp(4px, 0.28vw, 4px)',
-              height: 'clamp(20px, 1.81vh, 26px)',
-            }"
-          >
-            {{ member.role }}
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 底部地图卡 -->
-    <div
-        class="absolute z-10 flex flex-col"
-        style="left: 8.54%; top: 55%; width: 84.38%;"
-    >
-      <div
-          class="flex flex-col bg-white/31"
-          :style="{
-          borderRadius: 'clamp(16px, 1.67vw, 24px)',
-          borderRight: '1px solid #f2e8d5',
-          borderBottom: '1px solid #f2e8d5',
-          borderLeft: '1px solid #f2e8d5',
-        }"
-      >
-        <!-- 地图内容行 -->
-        <div
-            class="flex items-center"
-            style="padding: clamp(20px, 4.53vh, 58px) clamp(16px, 1.88vw, 27px) clamp(16px, 2.34vh, 24px); gap: 2.77%;"
-        >
-          <!-- 左侧地图截图 -->
-          <div
-              class="overflow-hidden rounded-lg"
-              style="width: 29.54%; aspect-ratio: 288 / 161; border: 4px solid #f8d0c4;"
-          >
-            <img :src="mapImage" alt="map" class="h-full w-full object-cover" />
-          </div>
-
-          <!-- 中央：Pin 标记 + 大地图卡 -->
-          <div class="relative" style="width: 35.38%;">
-            <!-- Pin 标记（地图卡上方） -->
-            <div
-                class="absolute"
-                style="left: 50%; top: clamp(-18px, -1.76vh, -12px); transform: translateX(-50%); z-index: 2;"
-            >
-              <div
-                  style="width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 20px solid #f472b6; filter: drop-shadow(0 4px 12px rgba(244,114,182,0.6));"
-              ></div>
-              <div
-                  style="width: 4px; height: 16px; background: #f472b6; margin: 0 auto; border-radius: 9999px; filter: drop-shadow(0 4px 12px rgba(244,114,182,0.5));"
-              ></div>
-            </div>
-            <!-- 大地图卡 + 渐变遮罩 -->
-            <div
-                class="overflow-hidden rounded-2xl bg-cover bg-center"
-                :style="{
-                aspectRatio: '345 / 193',
-                border: '1px solid #e5e5e5',
-                boxShadow: '0 0 30px rgba(244,114,182,0.5), 0 0 60px rgba(244,114,182,0.2), inset 0 0 0 2px rgba(244,114,182,0.6)',
-                backgroundImage: `url(${mapImage})`,
+                width: 'clamp(130px, 15vw, 220px)',
+                aspectRatio: '3 / 4.1',
+                transform: hoveredPortrait === i ? 'scale(1.05) translateY(-6px)' : 'none',
+                filter: hoveredPortrait === i ? 'brightness(1.15)' : 'none',
+                transition: 'all 0.3s ease',
               }"
-            >
-              <div
-                  style="width: 100%; height: 100%; background: linear-gradient(0deg, rgba(0,0,0,0.69) 0%, transparent 50%, transparent 100%);"
-              ></div>
-            </div>
+          >
+            <img :src="member.avatar" :alt="member.name" class="h-full w-full object-cover" />
           </div>
 
-          <!-- 右侧地图截图 -->
-          <div
-              class="overflow-hidden rounded-lg"
-              style="width: 29.54%; aspect-ratio: 288 / 161; border: 4px solid #f8d0c4;"
-          >
-            <img :src="mapDetailImage" alt="map" class="h-full w-full object-cover" />
+          <!-- 名字标签（图正下方） -->
+          <div class="flex flex-col items-center" style="margin-top: clamp(8px, 1vh, 12px);">
+            <span
+                class="font-inter font-bold whitespace-nowrap"
+                :style="{
+                  fontSize: 'clamp(0.9rem, 1.3vw, 1.2rem)',
+                  letterSpacing: '0.22em',
+                  background: 'linear-gradient(90deg, #f472b6, #c084fc)',
+                  WebkitBackgroundClip: 'text',
+                  backgroundClip: 'text',
+                  color: 'transparent',
+                }"
+            >
+              {{ member.name }}
+            </span>
+            <span class="font-jetbrains whitespace-nowrap" style="font-size: clamp(0.55rem, 0.75vw, 0.7rem); letter-spacing: 0.1em; color: rgba(255,255,255,0.45); margin-top: 2px;">
+              @{{ member.username }}
+            </span>
+            <span
+                class="flex items-center justify-center rounded-full font-inter font-semibold whitespace-nowrap"
+                :style="{
+                  background: 'linear-gradient(101.06deg, rgba(244,114,182,0.22) 0%, rgba(168,85,247,0.22) 100%)',
+                  border: '1px solid rgba(244, 114, 182, 0.35)',
+                  color: '#f9c4de',
+                  fontSize: 'clamp(0.55rem, 0.72vw, 0.68rem)',
+                  letterSpacing: '0.18em',
+                  marginTop: 'clamp(4px, 0.5vh, 6px)',
+                  padding: 'clamp(2px, 0.3vh, 4px) clamp(8px, 1vw, 12px)',
+                }"
+            >
+              {{ member.role }}
+            </span>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- ===== 3D 转盘轮播（稳定 key，动效正常） ===== -->
+    <div
+        class="absolute z-10 flex flex-col items-center"
+        style="left: 50%; bottom: 10vh; transform: translateX(-50%); width: 96%; max-width: 1200px;"
+    >
+      <div class="flex justify-center" style="margin-bottom: clamp(4px, 0.5vh, 8px);">
+        <div
+            style="width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 16px solid #f472b6; filter: drop-shadow(0 0 8px rgba(244,114,182,0.7));"
+        ></div>
+      </div>
 
-    <!-- 滚动到 Footer -->
-    <div class="absolute z-10 cursor-pointer" style="left: 50%; bottom: 5vh; transform: translateX(-50%);" @click="emit('next')">
-      <ScrollIndicator
-          :icon-src="scrollTopIcon"
-          top-text="SCROLL"
-          bottom-text="向下滚动"
-      />
+      <div
+          class="relative flex items-center justify-center carousel-stage"
+          style="perspective: 1200px; width: 100%; height: clamp(120px, 15vh, 180px);"
+      >
+        <button
+            class="absolute z-30 flex items-center justify-center rounded-full text-white transition hover:bg-white/30 active:scale-90"
+            style="left: 0; width: clamp(32px, 3vw, 40px); height: clamp(32px, 3vw, 40px); font-size: clamp(1.2rem, 1.6vw, 1.6rem); background: rgba(255,255,255,0.14); backdrop-filter: blur(4px);"
+            @click="rotateCarousel(-1)"
+        >
+          ‹
+        </button>
+
+        <!-- 稳定 key = originalIdx，元素复用，transform 变化才触发过渡 -->
+        <div
+            v-for="(img, i) in visibleImages"
+            :key="img.originalIdx"
+            class="carousel-card absolute overflow-hidden cursor-pointer"
+            :class="i === 2 ? 'rounded-xl' : 'rounded-lg'"
+            :style="getCardStyle(i)"
+            @click="i === 2 ? openImageDetail(img) : selectCard(i)"
+        >
+          <img :src="img.src" :alt="img.label" class="h-full w-full object-cover" />
+          <!-- 标题 + 日期叠加在图片底部 -->
+          <div
+              class="absolute inset-x-0 bottom-0 flex items-end justify-between"
+              style="padding: 6px 10px 5px; min-height: 30px; background: linear-gradient(0deg, rgba(0,0,0,0.78) 0%, transparent 100%);"
+          >
+            <span class="font-outfit font-medium text-white truncate" style="font-size: clamp(0.55rem, 0.75vw, 0.72rem); letter-spacing: 0.05em;">
+              {{ img.title }}
+            </span>
+            <span class="font-jetbrains text-white/70 shrink-0" style="font-size: clamp(0.45rem, 0.6vw, 0.6rem); margin-left: 4px;">
+              {{ img.date }}
+            </span>
+          </div>
+        </div>
+
+        <button
+            class="absolute z-30 flex items-center justify-center rounded-full text-white transition hover:bg-white/30 active:scale-90"
+            style="right: 0; width: clamp(32px, 3vw, 40px); height: clamp(32px, 3vw, 40px); font-size: clamp(1.2rem, 1.6vw, 1.6rem); background: rgba(255,255,255,0.14); backdrop-filter: blur(4px);"
+            @click="rotateCarousel(1)"
+        >
+          ›
+        </button>
+      </div>
     </div>
+
+    <!-- 滚动到 Footer（带弹跳动效） -->
+    <div class="absolute z-10 cursor-pointer staff-scroll-indicator" style="left: 50%; bottom: 1.5vh; transform: translateX(-50%);" @click="emit('next')">
+      <ScrollIndicator :icon-src="scrollTopIcon" top-text="SCROLL" bottom-text="向下滚动" />
+    </div>
+
+    <!-- ===== 模态窗口（大窗口 + 真 FLIP 飞行动效） ===== -->
+    <transition name="modal-fade">
+      <div
+          v-if="modalOpen"
+          class="fixed inset-0 z-50 flex items-center justify-center"
+          style="background: rgba(10, 6, 20, 0.65); backdrop-filter: blur(10px);"
+          @click.self="closeModal"
+      >
+        <div
+            class="relative overflow-hidden rounded-3xl"
+            :style="{
+              width: modalFullscreen ? 'min(96vw, 1500px)' : 'min(92vw, 1200px)',
+              maxHeight: '92vh',
+              background: 'rgba(30, 18, 42, 0.94)',
+              border: '1px solid rgba(244,114,182,0.35)',
+              boxShadow: '0 0 60px rgba(244,114,182,0.3), 0 20px 60px rgba(0,0,0,0.5)',
+            }"
+        >
+          <!-- 关闭按钮 -->
+          <button
+              class="absolute z-20 flex items-center justify-center rounded-full transition hover:bg-white/20"
+              style="top: 14px; right: 14px; width: 38px; height: 38px; background: rgba(0,0,0,0.5); color: #fff; font-size: 18px;"
+              @click="closeModal"
+          >
+            ✕
+          </button>
+
+          <!-- ===== 模式 A：成员详情（左大图右文字，图片从原位置飞来） ===== -->
+          <div v-if="modalMode === 'member' && modalMember" class="flex flex-col md:flex-row" style="maxHeight: 92vh; overflow-y: auto;">
+            <div class="shrink-0 md:w-[46%]" style="overflow: hidden;">
+              <img
+                  ref="memberModalImg"
+                  :src="modalMember.avatar"
+                  :alt="modalMember.name"
+                  class="w-full object-cover"
+                  style="min-height: 320px; max-height: 640px; will-change: transform;"
+              />
+            </div>
+            <div class="flex flex-col justify-center" style="padding: clamp(24px, 3.5vw, 44px);">
+              <span class="stagger-item font-inter font-bold text-white" :class="textRevealed ? 'revealed' : ''" style="font-size: clamp(1.6rem, 2.8vw, 2.4rem); letter-spacing: 0.06em; animation-delay: 0s;">
+                {{ modalMember.name }}
+              </span>
+              <span class="stagger-item font-jetbrains" :class="textRevealed ? 'revealed' : ''" style="font-size: clamp(0.8rem, 1.1vw, 1rem); color: rgba(244,114,182,0.85); margin-top: 6px; letter-spacing: 0.12em; animation-delay: 0.12s;">
+                @{{ modalMember.username }}
+              </span>
+              <span
+                  class="stagger-item self-start flex items-center justify-center rounded-full font-inter font-semibold"
+                  :class="textRevealed ? 'revealed' : ''"
+                  style="margin-top: 14px; padding: 6px 18px; font-size: clamp(0.7rem, 0.9vw, 0.85rem); letter-spacing: 0.14em; color: #f8b4d4; background: linear-gradient(101.06deg, rgba(244,114,182,0.25) 0%, rgba(168,85,247,0.25) 100%); border: 1px solid rgba(244,114,182,0.35); animation-delay: 0.24s;"
+              >
+                {{ modalMember.role }}
+              </span>
+              <p class="stagger-item font-noto leading-relaxed" :class="textRevealed ? 'revealed' : ''" style="margin-top: 18px; font-size: clamp(0.85rem, 1.15vw, 1.05rem); color: rgba(255,255,255,0.8); line-height: 1.9; animation-delay: 0.36s;">
+                {{ modalMember.desc }}
+              </p>
+            </div>
+          </div>
+
+          <!-- ===== 模式 B：图片详情（大图接近全屏） ===== -->
+          <div v-else-if="modalMode === 'image' && modalImage" class="flex flex-col" style="maxHeight: 92vh; overflow-y: auto;">
+            <div class="relative w-full flex-1 flex items-center justify-center" style="min-height: 46vh;">
+              <img :src="modalImage.src" :alt="modalImage.title" class="max-w-full object-contain" style="max-height: 66vh;" />
+            </div>
+            <div
+                class="relative flex items-start gap-3 rounded-2xl"
+                style="margin: 14px 18px 18px; padding: 16px 20px; background: rgba(40, 24, 56, 0.95); border: 1px solid rgba(244,114,182,0.3); box-shadow: 0 8px 30px rgba(0,0,0,0.4);"
+            >
+              <div class="shrink-0 flex flex-col items-center" style="min-width: 60px;">
+                <span class="font-jetbrains text-white/85" style="font-size: clamp(0.7rem, 0.9vw, 0.85rem); letter-spacing: 0.08em;">{{ modalImage.date }}</span>
+                <span class="h-px w-full" style="background: rgba(244,114,182,0.4); margin-top: 6px;"></span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-outfit font-bold text-white" style="font-size: clamp(1rem, 1.3vw, 1.2rem); letter-spacing: 0.05em;">
+                  {{ modalImage.title }}
+                </span>
+                <p class="font-noto" style="margin-top: 6px; font-size: clamp(0.78rem, 1vw, 0.9rem); color: rgba(255,255,255,0.7); line-height: 1.8;">
+                  {{ modalImage.desc }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
   </section>
 </template>
 
 <script setup lang="ts">
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import ScrollIndicator from '../components/ScrollIndicator.vue'
 
-defineProps<{
-  currentIndex: number
-}>()
+defineProps<{ currentIndex: number }>()
+const emit = defineEmits<{ next: []; prev: []; navigate: [index: number] }>()
 
-const emit = defineEmits<{
-  next: []
-  prev: []
-  navigate: [index: number]
-}>()
-
-const bgImage = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948905064/1324/b826/e440/b7af1d60fb140fb4b421b73da9a98f8e.jpg'
 const headerIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948904249/ace0/d7da/bafb/b4d3db2f20d80b43fcb2787d255ff382.png'
-const mapImage = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948905064/1324/b826/e440/b7af1d60fb140fb4b421b73da9a98f8e.jpg'
-const mapDetailImage = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948903447/0019/160f/53e9/dc0ad8d307d4da0ce195ce9cb684ac56.jpg'
 const scrollTopIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948902681/b7d8/4439/36a1/1b4e3c49ee1940a531feed7547a3f7ee.png'
 
-const portraits = [
-  {
-    src: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900575/1bff/07ce/caea/d29961c62960038d448862ad5c076782.png',
-    left: '76%',
-    top: '10%',
-    width: 'clamp(120px, 13.61vw, 196px)',
-    ratio: '196 / 317',
-    z: 4,
-  },
-  {
-    src: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900567/d8a9/6056/6b35/62301ce030903a8b5618be81dcfe2a3e.png',
-    left: '17%',
-    top: '10%',
-    width: 'clamp(140px, 15.35vw, 221px)',
-    ratio: '221 / 315',
-    z: 1,
-  },
-  {
-    src: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900567/d8a9/6056/6b35/62301ce030903a8b5618be81dcfe2a3e.png',
-    left: '37%',
-    top: '10%',
-    width: 'clamp(130px, 14.79vw, 213px)',
-    ratio: '213 / 309',
-    z: 3,
-  },
-  {
-    src: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900567/d8a9/6056/6b35/62301ce030903a8b5618be81dcfe2a3e.png',
-    left: '55%',
-    top: '10%',
-    width: 'clamp(130px, 14.79vw, 213px)',
-    ratio: '213 / 311',
-    z: 2,
-  },
+interface Member { name: string; username: string; role: string; avatar: string; desc: string }
+interface CarouselImage { src: string; label: string; title: string; date: string; desc: string }
+
+const members: Member[] = [
+  { name: '稳健/文件', username: 'wenjian_doc', role: '26年暑假腐竹', avatar: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900575/1bff/07ce/caea/d29961c62960038d448862ad5c076782.png', desc: 'RedStarMC 服务器腐竹，负责服务器整体运营、规划与发展方向，是社区的创建者与核心管理者。' },
+  { name: '苹果', username: 'pingguomc', role: '运行维护', avatar: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900567/d8a9/6056/6b35/62301ce030903a8b5618be81dcfe2a3e.png', desc: '负责服务器日常运维、插件管理与技术保障，确保服务器稳定运行，为玩家提供流畅的游戏体验。' },
+  { name: '稳健/文件', username: 'wenjian_doc', role: '26年暑假腐竹', avatar: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900567/d8a9/6056/6b35/62301ce030903a8b5618be81dcfe2a3e.png', desc: 'RedStarMC 服务器腐竹，负责服务器整体运营、规划与发展方向，是社区的创建者与核心管理者。' },
+  { name: '稳健/文件', username: 'wenjian_doc', role: '26年暑假腐竹', avatar: 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948900567/d8a9/6056/6b35/62301ce030903a8b5618be81dcfe2a3e.png', desc: 'RedStarMC 服务器腐竹，负责服务器整体运营、规划与发展方向，是社区的创建者与核心管理者。' },
 ]
 
-const members = [
-  { name: '稳健/文件', username: 'wenjian_doc', role: '26年暑假腐竹' },
-  { name: '苹果', username: 'pingguomc', role: '运行维护' },
-  { name: '稳健/文件', username: 'wenjian_doc', role: '26年暑假腐竹' },
-  { name: '稳健/文件', username: 'wenjian_doc', role: '26年暑假腐竹' },
+const carouselImages: CarouselImage[] = [
+  { src: '/staff/staff1.png', label: '图1', title: '主城俯瞰', date: '2026.8.21', desc: 'RedStarMC 主城全景截图，从高处俯瞰整座主城建筑群。' },
+  { src: '/staff/staff2.png', label: '图2', title: '主城街道', date: '2026.8.21', desc: '主城内部街道细节，展示玩家建造的精美建筑与道路规划。' },
+  { src: '/staff/staff3.png', label: '图3', title: '建筑群一角', date: '2026.8.21', desc: '主城特色建筑群一角，红石科技与建筑艺术的结合。' },
+  { src: '/staff/staff4.png', label: '图4', title: '夜景主城', date: '2026.8.21', desc: '夜晚的主城灯火通明，氛围感十足的游戏场景。' },
+  { src: '/staff/staff5.png', label: '图5', title: '生存基地', date: '2026.8.21', desc: '生存服务器中的大型玩家基地，展示社区玩家的建设成果。' },
+  { src: '/staff/staff6.png', label: '图6', title: '自然风景', date: '2026.8.21', desc: '服务器世界中的自然景观，山川河流与茂密森林。' },
+  { src: '/staff/staff7.png', label: '图7', title: '活动场地', date: '2026.8.21', desc: '社区活动专用场地布置，为各类节日活动准备的舞台。' },
+  { src: '/staff/staff8.png', label: '图8', title: '合作建筑', date: '2026.8.21', desc: '多位玩家合作建造的大型项目，见证社区的凝聚力。' },
+  { src: '/staff/staff-bg.jpg', label: '图9', title: '服务器全景', date: '2026.8.21', desc: '服务器世界全景截图，广阔的探索区域等待玩家冒险。' },
+  { src: '/staff/staff-bg2.jpg', label: '图10', title: '地标特写', date: '2026.8.21', desc: '服务器内知名地标的近距离特写，细节丰富。' },
 ]
+
+// ===== hover =====
+const hoveredPortrait = ref(-1)
+
+// ===== 自动轮播 =====
+let autoTimer: ReturnType<typeof setInterval> | null = null
+const AUTOPLAY_INTERVAL = 5000 // 5s 自动切换
+
+function startAutoPlay() {
+  stopAutoPlay()
+  autoTimer = setInterval(() => {
+    rotateCarousel(1)
+  }, AUTOPLAY_INTERVAL)
+}
+
+function stopAutoPlay() {
+  if (autoTimer) {
+    clearInterval(autoTimer)
+    autoTimer = null
+  }
+}
+
+// 用户手动操作后重置计时器
+function resetAutoPlay() {
+  startAutoPlay()
+}
+
+onMounted(startAutoPlay)
+onUnmounted(stopAutoPlay)
+
+// ===== 转盘逻辑（稳定 key + 3D 动效） =====
+const centerIndex = ref(0)
+
+const visibleImages = computed(() => {
+  const n = carouselImages.length
+  const result: Array<CarouselImage & { listIdx: number; originalIdx: number }> = []
+  for (let offset = -2; offset <= 2; offset++) {
+    const idx = (((centerIndex.value + offset) % n) + n) % n
+    const item = carouselImages[idx]!
+    result.push({ ...item, listIdx: offset + 2, originalIdx: idx })
+  }
+  return result
+})
+
+const activeBg = computed(() => {
+  const img = carouselImages[centerIndex.value] ?? carouselImages[0]
+  return img!.src
+})
+
+function getCardStyle(listIdx: number): Record<string, string> {
+  const offset = listIdx - 2
+  const abs = Math.abs(offset)
+  const isCenter = offset === 0
+
+  const zIndex = 10 - abs
+  const opacity = 1 - abs * 0.15
+  const rotateY = offset * -8
+  const translateX = offset * (isCenter ? 0 : 55 + abs * 15)
+  const translateZ = isCenter ? 0 : -abs * 40
+  const brightness = 1 - abs * 0.08
+
+  const width = isCenter ? 'clamp(180px, 22vw, 280px)' : 'clamp(115px, 14.5vw, 180px)'
+  const height = isCenter ? 'clamp(135px, 16.5vw, 210px)' : 'clamp(86px, 10.9vw, 135px)'
+
+  const shadow = isCenter
+      ? '0 0 20px rgba(244,114,182,0.55), 0 0 40px rgba(244,114,182,0.25)'
+      : '0 4px 12px rgba(0,0,0,0.35)'
+
+  return {
+    left: '50%',
+    top: '50%',
+    transform: `translateX(-50%) translateY(-50%) translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg)`,
+    width,
+    height,
+    zIndex: String(zIndex),
+    opacity: String(opacity),
+    filter: `brightness(${brightness})`,
+    boxShadow: shadow,
+    border: isCenter ? '2px solid rgba(244,114,182,0.85)' : '1px solid rgba(255,255,255,0.15)',
+    background: 'rgba(40, 24, 56, 0.85)',
+  }
+}
+
+function rotateCarousel(dir: number) {
+  const n = carouselImages.length
+  centerIndex.value = (((centerIndex.value + dir) % n) + n) % n
+  resetAutoPlay()
+}
+
+function selectCard(listIdx: number) {
+  const offset = listIdx - 2
+  const n = carouselImages.length
+  centerIndex.value = (((centerIndex.value + offset) % n) + n) % n
+}
+
+// ===== 模态窗口 + 真 FLIP 飞行动效 =====
+const modalOpen = ref(false)
+const modalMode = ref<'member' | 'image'>('member')
+const modalMember = ref<Member | null>(null)
+const modalImage = ref<CarouselImage | null>(null)
+const modalFullscreen = ref(false)
+const memberModalImg = ref<HTMLElement | null>(null)
+const textRevealed = ref(false)
+let revealTimer: ReturnType<typeof setTimeout> | null = null
+
+const portraitEls: Array<HTMLElement | null> = []
+
+function setPortraitRef(index: number, el: unknown) {
+  portraitEls[index] = el as HTMLElement | null
+}
+
+// FLIP：图片从原位置（x1,y1）飞入窗口中位置（x2,y2）
+async function openMemberDetail(index: number) {
+  const fromEl = portraitEls[index]
+  if (!fromEl) {
+    // 无原图引用（如直接点名字），退化为普通打开
+    modalMode.value = 'member'
+    modalMember.value = members[index] ?? null
+    modalImage.value = null
+    modalFullscreen.value = false
+    modalOpen.value = true
+    return
+  }
+  const from = fromEl.getBoundingClientRect()
+
+  modalMode.value = 'member'
+  modalMember.value = members[index] ?? null
+  modalImage.value = null
+  modalFullscreen.value = false
+  modalOpen.value = true
+
+  await nextTick()
+  const toEl = memberModalImg.value
+  if (!toEl) return
+  const to = toEl.getBoundingClientRect()
+
+  // 计算位移和缩放（from -> to）
+  const deltaX = from.left - to.left
+  const deltaY = from.top - to.top
+  const scaleX = from.width / to.width
+  const scaleY = from.height / to.height
+
+  // 1. 先无过渡地把图片放到"起始位置"（即视觉上还在原处）
+  toEl.style.transition = 'none'
+  toEl.style.transformOrigin = '0 0'
+  toEl.style.transform = `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})`
+
+  // 2. 强制 reflow，确保起始状态已应用
+  void toEl.offsetWidth
+
+  // 3. 加过渡，动画到最终位置（x2, y2）
+  toEl.style.transition = 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)'
+  toEl.style.transform = 'translate(0, 0) scale(1)'
+
+  // 4. 图片动画到位后（650ms），文字依次从左滑入
+  textRevealed.value = false
+  if (revealTimer) clearTimeout(revealTimer)
+  revealTimer = setTimeout(() => {
+    textRevealed.value = true
+  }, 650)
+}
+
+function openImageDetail(img: CarouselImage) {
+  modalMode.value = 'image'
+  modalImage.value = img
+  modalMember.value = null
+  modalFullscreen.value = true
+  modalOpen.value = true
+}
+
+function closeModal() {
+  modalOpen.value = false
+  textRevealed.value = false
+  if (revealTimer) clearTimeout(revealTimer)
+}
 </script>
 
-<style scoped></style>
+<style scoped>
+/* 转盘卡片：稳定 key 复用元素，transform 变化触发过渡 */
+.carousel-card {
+  transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 背景图淡入（交叉淡化：新图淡入盖住旧图） */
+@keyframes bgFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.staff-bg-layer {
+  animation: bgFadeIn 0.9s ease-out both;
+}
+
+/* 滚动标弹跳（与第一页一致） */
+@keyframes staffBounce {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-12px);
+  }
+}
+.staff-scroll-indicator {
+  animation: staffBounce 1.5s ease-in-out infinite;
+}
+
+/* 模态遮罩 */
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+/* 窗口文字：从左依次滑入 */
+@keyframes slideInText {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.stagger-item {
+  opacity: 0;
+}
+.stagger-item.revealed {
+  animation: slideInText 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+</style>

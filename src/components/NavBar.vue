@@ -1,12 +1,11 @@
 <template>
   <nav
-    class="fixed top-0 left-0 z-50 w-full"
+    class="animate-nav-drop fixed top-0 left-0 z-50 w-full"
     style="
       background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.95) 0%,
-        rgba(255, 255, 255, 0.7) 15%,
-        rgba(255, 255, 255, 0) 80%
+        rgba(255, 255, 255, 0.96) 0%,
+        rgba(255, 255, 255, 0) 100%
       );
     "
   >
@@ -17,17 +16,18 @@
       <!-- Logo -->
       <a href="#" class="flex items-center gap-3">
         <div
-          class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-red shadow-sm"
+          class="flex items-center justify-center rounded-2xl bg-brand-red shadow-sm"
+          style="width: clamp(48px, 3.47vw, 56px); height: clamp(48px, 3.47vw, 56px);"
         >
           <img
             src="https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902098673/4055/0d4c/e047/80908cf29da28a539c89ccc224d02549.png"
             alt="logo"
-            class="h-7 w-7"
+            style="width: clamp(28px, 2.08vw, 34px); height: clamp(28px, 2.08vw, 34px);"
           />
         </div>
         <div
-          class="flex items-center font-bebas text-[26px] tracking-[1px] text-brand-dark"
-          style="line-height: 1;"
+          class="flex items-center font-bebas tracking-[1px] text-brand-dark"
+          style="font-size: clamp(26px, 2.22vw, 34px); line-height: 1;"
         >
           <span class="text-brand-red">RED</span>
           <span class="text-brand-yellow">STAR</span>
@@ -122,6 +122,21 @@ function handleNavClick(index: number) {
 
 
 <style scoped>
+@keyframes navDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-nav-drop {
+  animation: navDropIn 0.6s ease-out both;
+}
+
 @keyframes navItemFadeIn {
   from {
     opacity: 0;
