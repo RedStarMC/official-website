@@ -1,6 +1,8 @@
 /* src/assets/styles/reset.css */
 
 @import "tailwindcss";
+@import "tw-animate-css";
+@plugin "tailwindcss-motion";
 
 @theme {
     --color-brand-red: #e53935;
@@ -88,4 +90,29 @@ input,
 textarea,
 select {
     font: inherit;
+}
+
+/* ===== 全站隐藏滚动条（保留滚动能力） ===== */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }

@@ -479,35 +479,43 @@ const tags = ref([
 
   .hero-tags .tags-pills {
     position: static !important;
-    display: grid !important;
-    grid-template-columns: repeat(2, max-content);
+    display: flex !important;
+    flex-wrap: nowrap;
     justify-content: center;
-    gap: 8px 12px;
+    gap: 8px;
   }
 
   .hero-tags .tag-pill {
     width: auto !important;
-    height: 34px !important;
-    padding: 0 14px !important;
-    gap: 8px;
+    height: 32px !important;
+    padding: 0 11px !important;
+    gap: 6px;
+    flex: 0 0 auto;
   }
 
   .hero-tags .tag-pill img {
-    height: 16px;
-    width: 16px;
+    height: 14px;
+    width: 14px;
   }
 
   .hero-tags .tag-pill span {
     margin-left: 0 !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
     line-height: 1 !important;
+    letter-spacing: 0.02em !important;
+  }
+
+  /* 顺序：标签在上，滚动提示在下（与桌面端相反的堆叠顺序） */
+  .hero-tags {
+    order: 1;
   }
 
   /* 滚动提示：跟在标签下方，不再压住它们 */
   .hero-scroll {
+    order: 2;
     position: static !important;
     width: 100% !important;
-    padding: 16px 0 3.5vh;
+    padding: 10px 0 3vh;
   }
 }
 

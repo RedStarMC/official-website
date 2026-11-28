@@ -18,8 +18,8 @@
     />
 
     <!-- 内容容器：水平居中 + 垂直居中（内容超高时可内部滚动） -->
-    <div class="comm-scroll inner-scroll absolute inset-0 z-10 overflow-y-auto">
-      <div class="comm-body flex min-h-full flex-col items-center justify-center" style="padding: 10vh 0 8vh;">
+    <div class="comm-scroll absolute inset-0 z-10 overflow-y-auto">
+      <div class="comm-body flex min-h-full flex-col items-center justify-center">
 
         <!-- 社区简介卡片 -->
         <div
@@ -63,7 +63,7 @@
         </div>
 
         <!-- 双列区 -->
-        <div class="comm-cols flex items-stretch" style="width: min(65.28%, 1000px); gap: 2.13%; margin-top: clamp(16px, 2.5vh, 32px);">
+        <div class="comm-cols flex items-stretch" style="width: min(65.28%, 1000px); gap: 2.13%; margin-top: clamp(14px, 2vh, 26px);">
           <!-- 左：IP 信息卡 -->
           <div
               class="comm-ip flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/5"
@@ -171,7 +171,7 @@
             </div>
 
             <!-- News items（4 条可见，可滚动 + 可翻页，inner-scroll 阻止滚轮冒泡） -->
-            <div class="flex flex-col overflow-y-auto inner-scroll" style="margin-top: clamp(6px, 0.42vw, 8px); max-height: 196px; flex-shrink: 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent;">
+            <div class="comm-news-list flex flex-col overflow-y-auto inner-scroll" style="margin-top: clamp(6px, 0.42vw, 8px); max-height: 172px; flex-shrink: 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent;">
               <div
                   v-for="(news, i) in pagedNews"
                   :key="news.title + i"
@@ -234,7 +234,7 @@
         <div
             class="comm-links flex flex-col rounded-lg border border-white/10 bg-white/5"
             :class="cardAnim('center-down')"
-            style="width: min(65.28%, 1000px); margin-top: clamp(16px, 2.5vh, 32px);"
+            style="width: min(65.28%, 1000px); margin-top: clamp(14px, 2vh, 26px);"
         >
           <div class="flex items-center gap-2.5" style="padding: clamp(12px, 0.83vw, 16px);">
             <span class="w-1 rounded-full bg-brand-yellow" style="height: clamp(16px, 1.11vh, 20px);"></span>
@@ -652,6 +652,19 @@ async function copyToClipboard(text: string, key: string) {
 }
 
 /* ===== 移动端：全部单列，卡片接近满宽 ===== */
+/* 新闻列表底部渐隐，提示还能继续滚 */
+.comm-news-list {
+  -webkit-mask-image: linear-gradient(180deg, #000 74%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(180deg, #000 74%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* 桌面端：上下留白按屏高收一档，内容刚好落在 100vh 内，避免出现内部滚动 */
+@media (min-width: 768px) {
+  .comm-body {
+    padding: clamp(72px, 7.6vh, 92px) 0 clamp(72px, 7.4vh, 88px);
+  }
+}
+
 @media (max-width: 767px) {
   .comm-body {
     padding: 76px 0 84px !important;

@@ -1,18 +1,6 @@
 <template>
-  <nav
-    class="animate-nav-drop fixed top-0 left-0 z-50 w-full"
-    style="
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.96) 0%,
-        rgba(255, 255, 255, 0) 100%
-      );
-    "
-  >
-    <div
-      class="nav-inner flex h-[90px] w-full items-center justify-between"
-      style="padding-left: 5vw; padding-right: 5vw;"
-    >
+  <nav class="nav-bar animate-nav-drop fixed top-0 left-0 z-50 w-full">
+    <div class="nav-inner flex items-center justify-between">
       <!-- Logo -->
       <a href="#" class="flex items-center gap-3">
         <div
@@ -123,6 +111,35 @@ function handleNavClick(index: number) {
 
 
 <style scoped>
+/* 白色胶囊底上的图标原本是白色，压成深色才看得见 */
+.nav-icon img {
+  filter: brightness(0);
+  opacity: 0.72;
+  transition: opacity 0.25s ease;
+}
+
+.nav-icon:hover img {
+  opacity: 1;
+}
+
+/* ===== 悬浮胶囊导航（替代原来的白色渐变） ===== */
+.nav-bar {
+  padding: 14px 3vw 0;
+}
+
+.nav-inner {
+  height: 72px;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 2.2vw, 30px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(18, 18, 28, 0.06);
+  box-shadow:
+    0 10px 30px -12px rgba(12, 16, 28, 0.35),
+    0 2px 6px rgba(12, 16, 28, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
 @keyframes navDropIn {
   from {
     opacity: 0;
@@ -173,10 +190,16 @@ function handleNavClick(index: number) {
 
 /* ===== 移动端：导航压到 64px，避免按钮被裁切 ===== */
 @media (max-width: 767px) {
+  .nav-bar {
+    padding: 10px 3.5vw 0;
+  }
+
   .nav-inner {
-    height: 64px !important;
-    padding-left: 4.5vw !important;
-    padding-right: 4.5vw !important;
+    height: 56px !important;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    border-radius: 999px;
+    max-width: none;
   }
 
   .nav-logo-box {
