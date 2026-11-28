@@ -207,6 +207,9 @@ function handleNavClick(index: number) {
   .nav-icon img {
     width: 16px !important;
     height: 16px !important;
+    /* 手机端渐变白度更高，白色图标几乎看不见，压成深色 */
+    filter: brightness(0);
+    opacity: 0.7;
   }
 }
 </style>
