@@ -29,7 +29,7 @@
 
     <!-- ===== 管理组成员区（flex 横排 + 错落，图与标签一体） ===== -->
     <div
-        class="absolute z-10 flex flex-col items-center"
+        class="staff-top absolute z-10 flex flex-col items-center"
         style="left: 50%; top: 7%; transform: translateX(-50%); width: 96%; max-width: 1300px;"
     >
       <!-- 标题行 -->
@@ -54,11 +54,11 @@
       <div class="bg-brand-purple/30 self-start" style="margin-left: 0.5%; margin-top: clamp(6px, 0.6vh, 8px); height: 2px; width: clamp(64px, 8.89vw, 128px);"></div>
 
       <!-- 4 成员：flex 横排，偶数位下移形成错落，hover 缩放提亮 -->
-      <div class="flex items-end justify-center" style="gap: clamp(12px, 2vw, 32px); margin-top: clamp(14px, 2vh, 26px);">
+      <div class="staff-members flex items-end justify-center" style="gap: clamp(12px, 2vw, 32px); margin-top: clamp(14px, 2vh, 26px);">
         <div
             v-for="(member, i) in members"
             :key="member.username + i"
-            class="flex flex-col items-center cursor-pointer"
+            class="member-card flex flex-col items-center cursor-pointer"
             :style="{ transform: i % 2 === 1 ? 'translateY(clamp(10px, 2vh, 26px))' : 'none' }"
             @mouseenter="hoveredPortrait = i"
             @mouseleave="hoveredPortrait = -1"
@@ -67,7 +67,7 @@
           <!-- 竖版大图（无框无阴影） -->
           <div
               :ref="(el) => setPortraitRef(i, el)"
-              class="overflow-hidden rounded-xl"
+              class="member-portrait overflow-hidden rounded-xl"
               :style="{
                 width: 'clamp(130px, 15vw, 220px)',
                 aspectRatio: '3 / 4.1',
@@ -118,7 +118,7 @@
 
     <!-- ===== 3D 转盘轮播（稳定 key，动效正常） ===== -->
     <div
-        class="absolute z-10 flex flex-col items-center"
+        class="staff-carousel absolute z-10 flex flex-col items-center"
         style="left: 50%; bottom: 10vh; transform: translateX(-50%); width: 96%; max-width: 1200px;"
     >
       <div class="flex justify-center" style="margin-bottom: clamp(4px, 0.5vh, 8px);">
@@ -533,5 +533,123 @@ function closeModal() {
 }
 .stagger-item.revealed {
   animation: slideInText 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ===== 移动端：成员 2×2 网格 + 转盘沉底 ===== */
+@media (max-width: 767px) {
+  #staff {
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .staff-top {
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 72px 5% 0;
+  }
+
+  .staff-top > div:first-child {
+    height: auto !important;
+  }
+
+  .staff-members {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    gap: 14px 10px !important;
+    width: 100%;
+    margin-top: 14px !important;
+  }
+
+  .member-card {
+    transform: none !important;
+    width: 100%;
+    align-items: center;
+  }
+
+  .member-portrait {
+    width: 100% !important;
+    max-width: 132px;
+    aspect-ratio: 3 / 3.6 !important;
+  }
+
+  .member-card span {
+    letter-spacing: 0.1em !important;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .staff-carousel {
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-top: auto;
+    padding-bottom: 0;
+  }
+
+  .carousel-stage {
+    height: 142px !important;
+  }
+
+  .staff-scroll-indicator {
+    position: static !important;
+    transform: none !important;
+    margin: 6px auto 0;
+    padding-bottom: 12px;
+  }
+
+  /* 背景压暗一点，粉紫渐变的名字才看得清 */
+  #staff > div:first-child > div:nth-child(2) {
+    background: rgba(20, 12, 30, 0.55) !important;
+  }
+}
+
+/* 矮屏（如 375×667）再收一档，保证转盘和滚动提示都在屏内 */
+@media (max-width: 767px) and (max-height: 720px) {
+  .staff-top {
+    padding-top: 64px;
+  }
+
+  .staff-members {
+    gap: 6px 8px !important;
+    margin-top: 8px !important;
+  }
+
+  .member-portrait {
+    max-width: 100px;
+  }
+
+  .member-card span {
+    font-size: 11px !important;
+  }
+
+  .carousel-stage {
+    height: 120px !important;
+  }
+
+  .carousel-card {
+    height: 118px !important;
+    width: 158px !important;
+  }
+
+  .staff-carousel {
+    margin-top: 4px;
+  }
+
+  .staff-scroll-indicator {
+    margin-top: 2px !important;
+    padding-bottom: 2px;
+  }
+
+  .staff-scroll-indicator {
+    position: static !important;
+    transform: none !important;
+    margin: 4px auto 0;
+    padding-bottom: 12px;
+  }
 }
 </style>

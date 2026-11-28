@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative flex w-[288px] flex-col items-start rounded-2xl p-4"
+    class="server-card relative flex w-[288px] flex-col items-start rounded-2xl p-4"
     :style="cardStyle"
   >
     <!-- Top-right status icon -->
