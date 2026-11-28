@@ -4,7 +4,7 @@
       <!-- Logo -->
       <a href="#" class="flex items-center gap-3">
         <div
-          class="nav-logo-box flex items-center justify-center rounded-2xl bg-brand-red shadow-sm"
+          class="nav-logo-box nav-logo-hard flex items-center justify-center rounded-md bg-brand-red"
           style="width: clamp(48px, 3.47vw, 56px); height: clamp(48px, 3.47vw, 56px);"
         >
           <img
@@ -20,40 +20,32 @@
         >
           <span class="text-brand-red">RED</span>
           <span class="text-brand-yellow">STAR</span>
-          <span class="text-brand-dark">MC</span>
+          <span class="text-white">MC</span>
         </div>
       </a>
 
       <div class="nav-actions flex items-center gap-8 lg:gap-10">
         <!-- 导航链接 -->
-        <ul class="hidden md:flex items-center gap-8 lg:gap-9">
+        <ul class="nav-links hidden md:flex items-center">
           <li v-for="(item, index) in navItems" :key="item.id">
             <a
               href="#"
               class="animate-nav-item group relative flex flex-col items-center font-outfit text-[15px] leading-5 transition-colors duration-300"
               :class="
                 activeId === item.id
-                  ? 'font-bold text-brand-red'
-                  : 'font-semibold text-brand-dark/80 hover:text-brand-red'
+                  ? 'is-active font-bold text-white'
+                  : 'font-semibold text-white/70 hover:text-white'
               "
               :style="{ animationDelay: `${0.2 + index * 0.08}s` }"
               @click.prevent="handleNavClick(index)"
             >
               <span>{{ item.label }}</span>
-              <span
-                class="mt-[4px] h-[3px] w-5 rounded-full bg-brand-red transition-all duration-300"
-                :class="
-                  activeId === item.id
-                    ? 'opacity-100 scale-x-100'
-                    : 'opacity-0 scale-x-0 group-hover:opacity-60 group-hover:scale-x-75'
-                "
-              ></span>
             </a>
           </li>
         </ul>
 <!---->
         <!-- 分隔线 -->
-        <div class="hidden md:block h-5 w-px bg-brand-dark/15">
+        <div class="hidden md:block h-6 w-px bg-white/15">
 </div>
 
 
@@ -63,7 +55,7 @@
           <button
             v-for="(icon, i) in iconButtons"
             :key="i"
-            class="nav-icon animate-icon-pop flex h-10 w-10 items-center justify-center rounded-full bg-black/5 transition duration-300 hover:bg-black/10 hover:scale-105 active:scale-95"
+            class="nav-icon animate-icon-pop flex h-10 w-10 items-center justify-center rounded-sm bg-white/10 transition duration-300 hover:bg-white/20 hover:scale-105 active:scale-95"
             :style="{ animationDelay: `${0.5 + i * 0.08}s` }"
           >
             <img :src="icon.src" :alt="icon.alt" class="h-5 w-5" />
@@ -111,35 +103,59 @@ function handleNavClick(index: number) {
 
 
 <style scoped>
-/* 白色胶囊底上的图标原本是白色，压成深色才看得见 */
-.nav-icon img {
-  filter: brightness(0);
-  opacity: 0.72;
-  transition: opacity 0.25s ease;
-}
-
-.nav-icon:hover img {
-  opacity: 1;
-}
-
-/* ===== 悬浮胶囊导航（替代原来的白色渐变） ===== */
+/* ===== 深色游戏风导航条（方块 / 硬边，不用胶囊） ===== */
 .nav-bar {
-  padding: 14px 3vw 0;
+  padding: 0;
+  background: linear-gradient(180deg, #171a21 0%, #0f1217 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.9);
+}
+
+/* 顶部像素高光条：红 / 黄 / 透明 交替 */
+.nav-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #e63946 0 12px, #ffd166 12px 24px, transparent 24px 36px);
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 .nav-inner {
   height: 72px;
-  max-width: 1220px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 0 clamp(16px, 2.2vw, 30px);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(18, 18, 28, 0.06);
-  box-shadow:
-    0 10px 30px -12px rgba(12, 16, 28, 0.35),
-    0 2px 6px rgba(12, 16, 28, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  padding: 0 clamp(16px, 3vw, 44px);
 }
+
+/* logo 方块：硬阴影代替柔和投影 */
+.nav-logo-hard {
+  box-shadow: 3px 3px 0 0 #7d1a20;
+}
+
+.nav-links {
+  gap: 6px;
+}
+
+.nav-links a {
+  padding: 9px 15px;
+  border-radius: 3px;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nav-links a:not(.is-active):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* 选中项：实心红块 + 硬阴影 */
+.nav-links a.is-active {
+  background: #e63946;
+  box-shadow: 3px 3px 0 0 #7d1a20;
+}
+
 @keyframes navDropIn {
   from {
     opacity: 0;
@@ -191,21 +207,21 @@ function handleNavClick(index: number) {
 /* ===== 移动端：导航压到 64px，避免按钮被裁切 ===== */
 @media (max-width: 767px) {
   .nav-bar {
-    padding: 10px 3.5vw 0;
+    padding: 0;
   }
 
   .nav-inner {
-    height: 56px !important;
+    height: 60px !important;
     padding-left: 14px !important;
     padding-right: 14px !important;
-    border-radius: 999px;
     max-width: none;
   }
 
   .nav-logo-box {
-    width: 38px !important;
-    height: 38px !important;
-    border-radius: 10px !important;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 6px !important;
+    box-shadow: 2px 2px 0 0 #7d1a20;
   }
 
   .nav-logo-img {
