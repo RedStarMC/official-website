@@ -7,6 +7,9 @@
         @navigate="scrollToSection"
     />
 
+    <!-- 贯穿整站的星星：随滚动在三页之间移动、旋转、缩放 -->
+    <StarBackdrop />
+
     <main ref="containerRef" class="snap-container">
       <HeroSection
           :current-index="currentSection"
@@ -40,6 +43,7 @@
 <script setup lang="ts">
 import NavBar from '../../components/NavBar.vue'
 import PageIndicator from '../../components/PageIndicator.vue'
+import StarBackdrop from '../../components/StarBackdrop.vue'
 import HeroSection from '../../sections/HeroSection.vue'
 import CommunitySection from '../../sections/CommunitySection.vue'
 import ArchitectureSection from '../../sections/ArchitectureSection.vue'

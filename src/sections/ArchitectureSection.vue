@@ -5,7 +5,6 @@
     :style="{ background: 'linear-gradient(180deg, #1a1a2e 0%, #003972 77.86%, #003972 100%)' }"
   >
     <!-- 背景大图 -->
-    <img :src="bgImage" alt="" class="arch-bg pointer-events-none absolute object-cover" />
 
     <div class="arch-content relative z-10 flex h-full flex-col">
       <!-- 头部 -->
@@ -145,7 +144,6 @@ const emit = defineEmits<{
 /* ============================ 数据 ============================ */
 const CDN = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-'
 
-const bgImage = `${CDN}/80949253850/75a0/8bd9/1d4a/87af4a345b5db191e820f6dfaaabdd13.png`
 const headerIcon = `${CDN}/80902109267/9dc7/03a5/f124/95f6a783a53e9ace06c7a22ed9395bed.png`
 const scrollIcon = `${CDN}/80902103878/960d/f0c6/06b7/58cd0a7c4894408ebe3fcad8f8f33fd9.png`
 const blockIcon = `${CDN}/80902111096/282e/b5c2/31f2/edd7c9b546b828f37f3d3b28a0243d7b.png`
@@ -385,13 +383,6 @@ onBeforeUnmount(() => {
   z-index: 1;
   pointer-events: none;
   background: linear-gradient(180deg, rgba(8, 13, 26, 0.88) 0%, rgba(8, 13, 26, 0.42) 20%, rgba(8, 13, 26, 0) 40%);
-}
-
-.arch-bg {
-  left: -41.46%;
-  top: -61.62%;
-  width: 115.49%;
-  height: 157.81%;
 }
 
 .arch-content {

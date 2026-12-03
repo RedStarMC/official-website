@@ -4,19 +4,6 @@
       class="relative h-screen w-full min-w-[320px] overflow-hidden"
       :style="{ background: 'linear-gradient(180deg, #692823 0%, #2d1b3d 45.71%, #1a1a2e 100%)' }"
   >
-    <!-- 背景大图 -->
-    <img
-        :src="bgImage"
-        alt=""
-        class="comm-bg pointer-events-none absolute object-cover"
-        :style="{
-        left: '-43.33%',
-        top: '-11.23%',
-        width: '126.04%',
-        height: '174.8%',
-      }"
-    />
-
     <!-- 内容容器：水平居中 + 垂直居中（内容超高时可内部滚动） -->
     <div class="comm-scroll absolute inset-0 z-10 overflow-y-auto">
       <div class="comm-body flex min-h-full flex-col items-center justify-center">
@@ -355,7 +342,6 @@ function iconAnim(): string {
   return 'opacity-0'
 }
 
-const bgImage = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948901549/bc41/a27c/548a/a270c6f8c9c9ec6e453493d2b0ec0282.png'
 const arrowIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902105400/fca1/b1d0/17ea/7a2a9fe4a29dd219b81ff4f35a051014.png'
 const javaIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902108014/1c2e/4138/10f5/7f16b8ec11eba55f03f5affbdc837e35.png'
 const backupIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902108070/238a/162b/67ba/e8f62dd99db8b43f15eb4bdcc87fe7a8.png'
@@ -672,13 +658,6 @@ async function copyToClipboard(text: string, key: string) {
   }
 
   /* 背景大星图在窄屏上收小、压暗，别抢卡片 */
-  .comm-bg {
-    left: -68% !important;
-    top: -6% !important;
-    width: 122% !important;
-    height: auto !important;
-    opacity: 0.55;
-  }
 
   .comm-hint {
     bottom: 1.6vh !important;
