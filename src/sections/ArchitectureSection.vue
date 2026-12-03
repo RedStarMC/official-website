@@ -92,12 +92,16 @@
 
         <!-- 01 认证入口 -->
         <div class="arch-cell" :style="{ '--float-delay': '0s' }">
-          <ArchNode v-bind="entry" tag="入口" :active="activeIndex === 0" class="arch-node is-root" />
+          <div class="arch-float">
+            <ArchNode v-bind="entry" tag="入口" :active="activeIndex === 0" class="arch-node is-root" />
+          </div>
         </div>
 
         <!-- 02 中转主城 -->
         <div class="arch-cell" :style="{ '--float-delay': '-2.2s' }">
-          <ArchNode v-bind="hub" tag="中转" :active="activeIndex === 1" class="arch-node is-hub" />
+          <div class="arch-float">
+            <ArchNode v-bind="hub" tag="中转" :active="activeIndex === 1" class="arch-node is-hub" />
+          </div>
         </div>
 
         <!-- 03 分区子服 -->
@@ -110,11 +114,13 @@
               class="arch-cell"
               :style="{ '--float-delay': `${-1.2 - i * 1.1}s` }"
             >
-              <ArchNode
-                v-bind="item"
-                :active="activeIndex === i + 2"
-                class="arch-node is-child"
-              />
+              <div class="arch-float">
+                <ArchNode
+                  v-bind="item"
+                  :active="activeIndex === i + 2"
+                  class="arch-node is-child"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -545,14 +551,15 @@ onBeforeUnmount(() => {
 }
 
 .arch-node.is-child {
-  width: clamp(252px, 21vw, 300px);
+  width: var(--w, clamp(252px, 21vw, 300px));
   min-height: var(--child-h);
 }
 
-/* 卡片漂浮 */
-.arch-cell :deep(.cn) {
+/* 卡片漂浮：放在包装层，避免和磁吸写在 .cn 上的 inline transform 冲突 */
+.arch-float {
   animation: cardFloat 7.4s ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
+  will-change: transform;
 }
 
 @keyframes cardFloat {
@@ -584,7 +591,32 @@ onBeforeUnmount(() => {
 
 .arch-branch-list {
   display: grid;
-  gap: 14px;
+  gap: 20px;
+}
+
+/* ---------- 错落排布：宽窄、左右、上下都不对齐 ---------- */
+.arch-tree > .arch-cell:nth-child(1) {
+  transform: translateY(-16px);
+}
+.arch-tree > .arch-cell:nth-child(2) {
+  transform: translateY(14px);
+}
+
+.arch-branch-list > .arch-cell:nth-child(1) {
+  transform: translate(0, -6px);
+  --w: 304px;
+}
+.arch-branch-list > .arch-cell:nth-child(2) {
+  transform: translate(22px, 4px);
+  --w: 272px;
+}
+.arch-branch-list > .arch-cell:nth-child(3) {
+  transform: translate(8px, -2px);
+  --w: 292px;
+}
+.arch-branch-list > .arch-cell:nth-child(4) {
+  transform: translate(30px, 8px);
+  --w: 264px;
 }
 
 .arch-scroll {
