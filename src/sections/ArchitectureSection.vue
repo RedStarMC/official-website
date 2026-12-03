@@ -34,6 +34,7 @@
         <!-- 曲线连线（桌面端由 JS 量出锚点后绘制） -->
         <svg
           v-if="isDesktop && size.w"
+          ref="svgRef"
           class="arch-wires"
           :width="size.w"
           :height="size.h"
@@ -194,6 +195,7 @@ interface WireLabel {
 }
 
 const treeRef = ref<HTMLElement | null>(null)
+const svgRef = ref<SVGSVGElement | null>(null)
 const wires = ref<Wire[]>([])
 const labels = ref<WireLabel[]>([])
 const size = ref({ w: 0, h: 0 })
@@ -203,23 +205,24 @@ let mediaQuery: MediaQueryList | null = null
 let observer: ResizeObserver | null = null
 let measureRaf = 0
 
-function buildWires() {
+function measure(): { w: number; h: number; wires: Wire[]; labels: WireLabel[] } | null {
   const tree = treeRef.value
-  if (!tree) return
+  if (!tree) return null
 
   const box = tree.getBoundingClientRect()
-  size.value = { w: Math.round(box.width), h: Math.round(box.height) }
+  const w = Math.round(box.width)
+  const h = Math.round(box.height)
 
   if (!isDesktop.value) {
-    wires.value = []
-    labels.value = []
-    return
+    return { w, h, wires: [], labels: [] }
   }
 
-  const cells = Array.from(tree.querySelectorAll<HTMLElement>('.arch-cell'))
-  if (cells.length < 6) return
+  // 量「浮动层」的实时位置：它同时携带 CSS 漂浮动画与磁吸位移，
+  // 这样连线端点才能跟着卡片走。
+  const floats = Array.from(tree.querySelectorAll<HTMLElement>('.arch-float'))
+  if (floats.length < 6) return { w, h, wires: [], labels: [] }
 
-  const rects = cells.map((el) => {
+  const rects = floats.map((el) => {
     const r = el.getBoundingClientRect()
     return {
       left: r.left - box.left,
@@ -235,8 +238,8 @@ function buildWires() {
   const via = rects[1] as Rect
   const branches = rects.slice(2)
 
-  const next: Wire[] = []
-  const nextLabels: WireLabel[] = []
+  const wires: Wire[] = []
+  const labels: WireLabel[] = []
 
   /** 一条从 a 右侧指向 b 左侧的三次贝塞尔曲线 */
   const makeWire = (a: Rect, b: Rect, key: string, delay: number) => {
@@ -247,7 +250,7 @@ function buildWires() {
     const dx = Math.max(48, (x2 - x1) * 0.55)
     const c1x = x1 + dx
     const c2x = x2 - dx
-    next.push({
+    wires.push({
       key,
       delay,
       d: `M ${x1.toFixed(2)} ${y1.toFixed(2)} C ${c1x.toFixed(2)} ${y1.toFixed(2)}, ${c2x.toFixed(2)} ${y2.toFixed(2)}, ${x2.toFixed(2)} ${y2.toFixed(2)}`,
@@ -260,28 +263,77 @@ function buildWires() {
   }
 
   const midEntry = makeWire(from, via, 'entry', 0)
-  nextLabels.push({ key: 'entry', x: midEntry.x, y: midEntry.y - 9, text: '认证通过' })
+  labels.push({ key: 'entry', x: midEntry.x, y: midEntry.y - 9, text: '认证通过' })
 
   branches.forEach((b, i) => {
     const mid = makeWire(via, b, `child-${i}`, 0.45 * i)
-    if (i === 1) nextLabels.push({ key: 'fan', x: mid.x, y: mid.y - 9, text: '选择分区' })
+    if (i === 1) labels.push({ key: 'fan', x: mid.x, y: mid.y - 9, text: '选择分区' })
   })
 
-  wires.value = next
-  labels.value = nextLabels
+  return { w, h, wires, labels }
+}
+
+/**
+ * initial=true：写入响应式 refs 让 SVG 结构首次/尺寸变化时正确绘制；
+ * 之后只直接改 DOM 属性，避免每帧触发 Vue 重渲染。
+ */
+function render(initial: boolean) {
+  const data = measure()
+  if (!data) return
+
+  if (initial) {
+    size.value = { w: data.w, h: data.h }
+    wires.value = data.wires
+    labels.value = data.labels
+  }
+
+  const svg = svgRef.value
+  if (!svg) return
+  const base = svg.querySelectorAll<SVGPathElement>('.arch-wire-base')
+  const flow = svg.querySelectorAll<SVGPathElement>('.arch-wire-flow')
+  const labelEls = svg.querySelectorAll<SVGTextElement>('.arch-wire-label')
+  data.wires.forEach((wr, i) => {
+    base[i]?.setAttribute('d', wr.d)
+    flow[i]?.setAttribute('d', wr.d)
+  })
+  data.labels.forEach((l, i) => {
+    const el = labelEls[i]
+    if (el) {
+      el.setAttribute('x', l.x.toFixed(2))
+      el.setAttribute('y', l.y.toFixed(2))
+      el.textContent = l.text
+    }
+  })
 }
 
 function scheduleMeasure() {
   if (measureRaf) return
   measureRaf = requestAnimationFrame(() => {
     measureRaf = 0
-    buildWires()
+    render(true)
   })
+}
+
+/* 连线随漂浮 / 磁吸逐帧跟随 */
+let wireLoop = 0
+function startWireLoop() {
+  if (wireLoop) return
+  const tick = () => {
+    wireLoop = requestAnimationFrame(tick)
+    render(false)
+  }
+  wireLoop = requestAnimationFrame(tick)
+}
+function stopWireLoop() {
+  if (wireLoop) {
+    cancelAnimationFrame(wireLoop)
+    wireLoop = 0
+  }
 }
 
 /* ============================ 磁吸 + 详情提示 ============================ */
 const activeIndex = ref(-1)
-const SNAP_RADIUS = 240
+const SNAP_RADIUS = 96
 const SNAP_STRENGTH = 0.16
 const SNAP_MAX = 11
 
@@ -341,6 +393,8 @@ function onLeave() {
 /* ============================ 生命周期 ============================ */
 function onMediaChange(e: MediaQueryListEvent | MediaQueryList) {
   isDesktop.value = e.matches
+  if (e.matches) startWireLoop()
+  else stopWireLoop()
   scheduleMeasure()
 }
 
@@ -360,6 +414,8 @@ onMounted(() => {
   scheduleMeasure()
   setTimeout(scheduleMeasure, 300)
   setTimeout(scheduleMeasure, 1200)
+
+  if (isDesktop.value) startWireLoop()
 })
 
 onBeforeUnmount(() => {
@@ -369,6 +425,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('load', scheduleMeasure)
   if (measureRaf) cancelAnimationFrame(measureRaf)
   if (moveRaf) cancelAnimationFrame(moveRaf)
+  stopWireLoop()
 })
 </script>
 
@@ -378,7 +435,6 @@ onBeforeUnmount(() => {
   --flow-gap: clamp(64px, 5.5vw, 108px);
   --link: rgba(148, 197, 255, 0.4);
   --link-strong: rgba(142, 240, 192, 0.85);
-  --child-h: 98px;
 }
 
 /* 顶部压暗，保证标题与图例在亮色背景上可读 */
@@ -541,21 +597,17 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   flex-shrink: 0;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.15s ease-out;
   will-change: transform;
 }
 
-.arch-node.is-root,
-.arch-node.is-hub {
-  width: clamp(248px, 20.5vw, 292px);
+/* 所有卡片统一宽度，错落只靠位移，不改变尺寸 */
+.arch-node {
+  width: clamp(252px, 21vw, 300px);
 }
 
-.arch-node.is-child {
-  width: var(--w, clamp(252px, 21vw, 300px));
-  min-height: var(--child-h);
-}
-
-/* 卡片漂浮：放在包装层，避免和磁吸写在 .cn 上的 inline transform 冲突 */
+/* 卡片漂浮：放在包装层，避免和磁吸写在 .cn 上的 inline transform 冲突；
+   上下 + 左右都要轻微浮动 */
 .arch-float {
   animation: cardFloat 7.4s ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
@@ -567,8 +619,14 @@ onBeforeUnmount(() => {
   100% {
     transform: translate3d(0, 0, 0);
   }
+  25% {
+    transform: translate3d(3px, -4px, 0);
+  }
   50% {
-    transform: translate3d(0, -5px, 0);
+    transform: translate3d(-3px, -2px, 0);
+  }
+  75% {
+    transform: translate3d(2px, 3px, 0);
   }
 }
 
@@ -594,29 +652,25 @@ onBeforeUnmount(() => {
   gap: 20px;
 }
 
-/* ---------- 错落排布：宽窄、左右、上下都不对齐 ---------- */
+/* ---------- 错落排布：只位移、不缩尺寸 ---------- */
 .arch-tree > .arch-cell:nth-child(1) {
-  transform: translateY(-16px);
+  translate: 0 -16px;
 }
 .arch-tree > .arch-cell:nth-child(2) {
-  transform: translateY(14px);
+  translate: 0 14px;
 }
 
 .arch-branch-list > .arch-cell:nth-child(1) {
-  transform: translate(0, -6px);
-  --w: 304px;
+  translate: 0 -6px;
 }
 .arch-branch-list > .arch-cell:nth-child(2) {
-  transform: translate(22px, 4px);
-  --w: 272px;
+  translate: 22px 4px;
 }
 .arch-branch-list > .arch-cell:nth-child(3) {
-  transform: translate(8px, -2px);
-  --w: 292px;
+  translate: 8px -2px;
 }
 .arch-branch-list > .arch-cell:nth-child(4) {
-  transform: translate(30px, 8px);
-  --w: 264px;
+  translate: 30px 8px;
 }
 
 .arch-scroll {
@@ -630,13 +684,8 @@ onBeforeUnmount(() => {
 
 /* ===================== 中等宽度：缩一档 ===================== */
 @media (max-width: 1180px) {
-  .arch-node.is-root,
-  .arch-node.is-hub {
-    width: 190px;
-  }
-
-  .arch-node.is-child {
-    width: 208px;
+  .arch-node {
+    width: 200px;
   }
 }
 
@@ -687,14 +736,15 @@ onBeforeUnmount(() => {
   }
 
   .arch-cell,
-  .arch-node.is-root,
-  .arch-node.is-hub,
-  .arch-node.is-child {
+  .arch-node {
     width: 100%;
   }
 
-  .arch-node.is-child {
-    min-height: 78px;
+  /* 手机端取消错落位移（竖排时间线要齐平） */
+  .arch-tree > .arch-cell:nth-child(1),
+  .arch-tree > .arch-cell:nth-child(2),
+  .arch-branch-list > .arch-cell:nth-child(n) {
+    translate: none;
   }
 
   /* 每个节点指向导轨的横肢 */
@@ -737,7 +787,7 @@ onBeforeUnmount(() => {
 
 /* ===================== 减少动效偏好 ===================== */
 @media (prefers-reduced-motion: reduce) {
-  .arch-cell :deep(.cn) {
+  .arch-float {
     animation: none;
   }
 
