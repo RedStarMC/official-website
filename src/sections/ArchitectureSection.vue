@@ -26,35 +26,97 @@
       </header>
 
       <!-- 树状拓扑：登录服 → 主城服 → 各子服（按玩家进服顺序） -->
-      <div class="arch-tree">
-        <!-- 01 认证入口 -->
-        <div class="arch-stage">
-          <ArchNode v-bind="entry" tag="入口" class="arch-node is-root" />
-        </div>
+      <div
+        ref="treeRef"
+        class="arch-tree"
+        @mousemove="onMove"
+        @mouseleave="onLeave"
+      >
+        <!-- 曲线连线（桌面端由 JS 量出锚点后绘制） -->
+        <svg
+          v-if="isDesktop && size.w"
+          class="arch-wires"
+          :width="size.w"
+          :height="size.h"
+          :viewBox="`0 0 ${size.w} ${size.h}`"
+          aria-hidden="true"
+        >
+          <defs>
+            <marker
+              id="arch-arrow"
+              markerWidth="7"
+              markerHeight="7"
+              refX="5.6"
+              refY="3"
+              orient="auto"
+            >
+              <path d="M0,0.5 L6,3 L0,5.5 Z" fill="#8ef0c0" />
+            </marker>
+            <filter id="arch-glow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
 
-        <div class="arch-link">
-          <span class="arch-link-label">认证通过</span>
+          <!-- 底线 -->
+          <path
+            v-for="w in wires"
+            :key="`base-${w.key}`"
+            class="arch-wire-base"
+            :d="w.d"
+            marker-end="url(#arch-arrow)"
+          />
+
+          <!-- 流动光效 -->
+          <path
+            v-for="w in wires"
+            :key="`flow-${w.key}`"
+            class="arch-wire-flow"
+            :d="w.d"
+            :style="{ animationDelay: `${w.delay}s` }"
+          />
+
+          <!-- 连线标注 -->
+          <text
+            v-for="l in labels"
+            :key="`label-${l.key}`"
+            class="arch-wire-label"
+            :x="l.x"
+            :y="l.y"
+          >
+            {{ l.text }}
+          </text>
+        </svg>
+
+        <!-- 01 认证入口 -->
+        <div class="arch-cell" :style="{ '--float-delay': '0s' }">
+          <ArchNode v-bind="entry" tag="入口" :active="activeIndex === 0" class="arch-node is-root" />
         </div>
 
         <!-- 02 中转主城 -->
-        <div class="arch-stage">
-          <ArchNode v-bind="hub" tag="中转" class="arch-node is-hub" />
-        </div>
-
-        <div class="arch-link">
-          <span class="arch-link-label">选择分区</span>
+        <div class="arch-cell" :style="{ '--float-delay': '-2.2s' }">
+          <ArchNode v-bind="hub" tag="中转" :active="activeIndex === 1" class="arch-node is-hub" />
         </div>
 
         <!-- 03 分区子服 -->
         <div class="arch-branch">
           <span class="arch-branch-title">分区子服</span>
           <div class="arch-branch-list">
-            <ArchNode
-              v-for="item in subServers"
+            <div
+              v-for="(item, i) in subServers"
               :key="item.id"
-              v-bind="item"
-              class="arch-node is-child"
-            />
+              class="arch-cell"
+              :style="{ '--float-delay': `${-1.2 - i * 1.1}s` }"
+            >
+              <ArchNode
+                v-bind="item"
+                :active="activeIndex === i + 2"
+                class="arch-node is-child"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -68,6 +130,7 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import ArchNode from '../components/ArchNode.vue'
 import ScrollIndicator from '../components/ScrollIndicator.vue'
 
@@ -79,6 +142,7 @@ const emit = defineEmits<{
   navigate: [index: number]
 }>()
 
+/* ============================ 数据 ============================ */
 const CDN = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-'
 
 const bgImage = `${CDN}/80949253850/75a0/8bd9/1d4a/87af4a345b5db191e820f6dfaaabdd13.png`
@@ -92,7 +156,7 @@ const entry = {
   id: 'login',
   role: '账号验证 · 反压测入口',
   port: 1234,
-  status: 'offline' as const,
+  status: 'online' as const,
   icon: loginIcon,
 }
 
@@ -111,14 +175,205 @@ const subServers = [
   { name: '小游戏服', id: 'minigame', role: '内含数十款自制小游戏', port: 25568, status: 'online' as const, icon: blockIcon },
   { name: '归档服', id: 'archived', role: '老玩家可以进入', port: 25569, status: 'archived' as const, icon: blockIcon },
 ]
+
+/* ============================ 曲线连线 ============================ */
+interface Wire {
+  key: string
+  d: string
+  delay: number
+}
+interface WireLabel {
+  key: string
+  x: number
+  y: number
+  text: string
+}
+
+const treeRef = ref<HTMLElement | null>(null)
+const wires = ref<Wire[]>([])
+const labels = ref<WireLabel[]>([])
+const size = ref({ w: 0, h: 0 })
+const isDesktop = ref(true)
+
+let mediaQuery: MediaQueryList | null = null
+let observer: ResizeObserver | null = null
+let measureRaf = 0
+
+function buildWires() {
+  const tree = treeRef.value
+  if (!tree) return
+
+  const box = tree.getBoundingClientRect()
+  size.value = { w: Math.round(box.width), h: Math.round(box.height) }
+
+  if (!isDesktop.value) {
+    wires.value = []
+    labels.value = []
+    return
+  }
+
+  const cells = Array.from(tree.querySelectorAll<HTMLElement>('.arch-cell'))
+  if (cells.length < 6) return
+
+  const rects = cells.map((el) => {
+    const r = el.getBoundingClientRect()
+    return {
+      left: r.left - box.left,
+      right: r.right - box.left,
+      top: r.top - box.top,
+      bottom: r.bottom - box.top,
+      cy: r.top - box.top + r.height / 2,
+    }
+  })
+
+  type Rect = (typeof rects)[number]
+  const from = rects[0] as Rect
+  const via = rects[1] as Rect
+  const branches = rects.slice(2)
+
+  const next: Wire[] = []
+  const nextLabels: WireLabel[] = []
+
+  /** 一条从 a 右侧指向 b 左侧的三次贝塞尔曲线 */
+  const makeWire = (a: Rect, b: Rect, key: string, delay: number) => {
+    const x1 = a.right
+    const y1 = a.cy
+    const x2 = b.left + 14
+    const y2 = b.cy
+    const dx = Math.max(48, (x2 - x1) * 0.55)
+    const c1x = x1 + dx
+    const c2x = x2 - dx
+    next.push({
+      key,
+      delay,
+      d: `M ${x1.toFixed(2)} ${y1.toFixed(2)} C ${c1x.toFixed(2)} ${y1.toFixed(2)}, ${c2x.toFixed(2)} ${y2.toFixed(2)}, ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+    })
+    // 曲线中点（t = 0.5）
+    return {
+      x: (x1 + 3 * c1x + 3 * c2x + x2) / 8,
+      y: (y1 * 4 + y2 * 4) / 8,
+    }
+  }
+
+  const midEntry = makeWire(from, via, 'entry', 0)
+  nextLabels.push({ key: 'entry', x: midEntry.x, y: midEntry.y - 9, text: '认证通过' })
+
+  branches.forEach((b, i) => {
+    const mid = makeWire(via, b, `child-${i}`, 0.45 * i)
+    if (i === 1) nextLabels.push({ key: 'fan', x: mid.x, y: mid.y - 9, text: '选择分区' })
+  })
+
+  wires.value = next
+  labels.value = nextLabels
+}
+
+function scheduleMeasure() {
+  if (measureRaf) return
+  measureRaf = requestAnimationFrame(() => {
+    measureRaf = 0
+    buildWires()
+  })
+}
+
+/* ============================ 磁吸 + 详情提示 ============================ */
+const activeIndex = ref(-1)
+const SNAP_RADIUS = 240
+const SNAP_STRENGTH = 0.16
+const SNAP_MAX = 11
+
+let pointer = { x: -9999, y: -9999 }
+let moveRaf = 0
+
+function cells(): HTMLElement[] {
+  const tree = treeRef.value
+  if (!tree) return []
+  return Array.from(tree.querySelectorAll<HTMLElement>('.arch-cell'))
+}
+
+function applyMagnet() {
+  moveRaf = 0
+  const list = cells()
+  let best = -1
+  let bestDistance = Infinity
+
+  list.forEach((el, i) => {
+    const r = el.getBoundingClientRect()
+    const cx = r.left + r.width / 2
+    const cy = r.top + r.height / 2
+    const dx = pointer.x - cx
+    const dy = pointer.y - cy
+    const distance = Math.hypot(dx, dy)
+
+    if (distance < SNAP_RADIUS) {
+      const pull = (1 - distance / SNAP_RADIUS) * SNAP_STRENGTH
+      const tx = Math.max(-SNAP_MAX, Math.min(SNAP_MAX, dx * pull))
+      const ty = Math.max(-SNAP_MAX, Math.min(SNAP_MAX, dy * pull))
+      el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`
+      if (distance < bestDistance) {
+        bestDistance = distance
+        best = i
+      }
+    } else if (el.style.transform) {
+      el.style.transform = ''
+    }
+  })
+
+  activeIndex.value = best
+}
+
+function onMove(event: MouseEvent) {
+  pointer = { x: event.clientX, y: event.clientY }
+  if (!moveRaf) moveRaf = requestAnimationFrame(applyMagnet)
+}
+
+function onLeave() {
+  pointer = { x: -9999, y: -9999 }
+  activeIndex.value = -1
+  cells().forEach((el) => {
+    el.style.transform = ''
+  })
+}
+
+/* ============================ 生命周期 ============================ */
+function onMediaChange(e: MediaQueryListEvent | MediaQueryList) {
+  isDesktop.value = e.matches
+  scheduleMeasure()
+}
+
+onMounted(() => {
+  mediaQuery = window.matchMedia('(min-width: 768px)')
+  isDesktop.value = mediaQuery.matches
+  mediaQuery.addEventListener('change', onMediaChange)
+
+  if (treeRef.value) {
+    observer = new ResizeObserver(scheduleMeasure)
+    observer.observe(treeRef.value)
+  }
+  window.addEventListener('resize', scheduleMeasure)
+  window.addEventListener('load', scheduleMeasure)
+
+  // 字体/图片加载完成后重新量一次
+  scheduleMeasure()
+  setTimeout(scheduleMeasure, 300)
+  setTimeout(scheduleMeasure, 1200)
+})
+
+onBeforeUnmount(() => {
+  mediaQuery?.removeEventListener('change', onMediaChange)
+  observer?.disconnect()
+  window.removeEventListener('resize', scheduleMeasure)
+  window.removeEventListener('load', scheduleMeasure)
+  if (measureRaf) cancelAnimationFrame(measureRaf)
+  if (moveRaf) cancelAnimationFrame(moveRaf)
+})
 </script>
 
 <style scoped>
 /* ===================== 色板 ===================== */
 .arch-section {
-  --flow-gap: clamp(28px, 3vw, 54px);
+  --flow-gap: clamp(64px, 5.5vw, 108px);
   --link: rgba(148, 197, 255, 0.4);
-  --link-strong: rgba(168, 213, 186, 0.8);
+  --link-strong: rgba(142, 240, 192, 0.85);
   --child-h: 98px;
 }
 
@@ -227,6 +482,7 @@ const subServers = [
 
 /* ===================== 树 ===================== */
 .arch-tree {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
@@ -236,7 +492,90 @@ const subServers = [
   padding-bottom: clamp(4px, 1vh, 12px);
 }
 
-.arch-stage {
+/* 连线层 */
+.arch-wires {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.arch-wire-base {
+  fill: none;
+  stroke: rgba(148, 197, 255, 0.24);
+  stroke-width: 2;
+}
+
+.arch-wire-flow {
+  fill: none;
+  stroke: var(--link-strong);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 16 150;
+  filter: url(#arch-glow);
+  animation: wireFlow 3.4s linear infinite;
+}
+
+@keyframes wireFlow {
+  from {
+    stroke-dashoffset: 166;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.arch-wire-label {
+  fill: rgba(255, 255, 255, 0.42);
+  paint-order: stroke;
+  stroke: rgba(6, 12, 24, 0.9);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-anchor: middle;
+}
+
+/* 节点列 */
+.arch-cell {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.arch-node.is-root,
+.arch-node.is-hub {
+  width: clamp(248px, 20.5vw, 292px);
+}
+
+.arch-node.is-child {
+  width: clamp(252px, 21vw, 300px);
+  min-height: var(--child-h);
+}
+
+/* 卡片漂浮 */
+.arch-cell :deep(.cn) {
+  animation: cardFloat 7.4s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+}
+
+@keyframes cardFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+/* 分支 */
+.arch-branch {
   position: relative;
   flex-shrink: 0;
 }
@@ -252,112 +591,9 @@ const subServers = [
   white-space: nowrap;
 }
 
-.arch-node.is-root,
-.arch-node.is-hub {
-  width: clamp(248px, 20.5vw, 292px);
-}
-
-.arch-node.is-child {
-  width: clamp(252px, 21vw, 300px);
-  min-height: var(--child-h);
-}
-
-/* 连线 */
-.arch-link {
-  position: relative;
-  flex-shrink: 0;
-  width: var(--flow-gap);
-  height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, rgba(148, 197, 255, 0.08), var(--link-strong));
-}
-
-/* 箭头 */
-.arch-link::after {
-  content: '';
-  position: absolute;
-  right: -9px;
-  top: 50%;
-  transform: translateY(-50%);
-  border-left: 8px solid var(--link-strong);
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  opacity: 0.85;
-}
-
-.arch-link::before {
-  content: '';
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  transform: translateY(-50%);
-  background: var(--link-strong);
-  box-shadow: 0 0 12px rgba(168, 213, 186, 0.9);
-  animation: archPulse 2.6s ease-in-out infinite;
-}
-
-.arch-link-label {
-  position: absolute;
-  left: 50%;
-  bottom: 9px;
-  transform: translateX(-50%);
-  font-family: var(--font-inter), sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.34);
-  white-space: nowrap;
-}
-
-@keyframes archPulse {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(-50%) scale(0.85);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-50%) scale(1.15);
-  }
-}
-
-/* 分支：竖脊 + 每个子服一段横肢 */
-.arch-branch {
-  position: relative;
-  flex-shrink: 0;
-}
-
 .arch-branch-list {
-  position: relative;
   display: grid;
   gap: 14px;
-  padding-left: 26px;
-  /* 竖脊正好从第一个子服中心到最后一个子服中心 */
-  margin-block: calc(var(--child-h) / 2);
-}
-
-.arch-branch-list::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, rgba(148, 197, 255, 0.1), var(--link), rgba(148, 197, 255, 0.1));
-}
-
-.arch-node.is-child::before {
-  content: '';
-  position: absolute;
-  left: -26px;
-  top: 50%;
-  width: 26px;
-  height: 3px;
-  transform: translateY(-50%);
-  background: var(--link);
 }
 
 .arch-scroll {
@@ -412,9 +648,7 @@ const subServers = [
     gap: 0;
     margin-top: 18px;
     padding-left: 20px;
-    /* 给右侧固定的页面指示器留位，避免压住端口号 */
     padding-right: 22px;
-    position: relative;
   }
 
   /* 统一导轨 */
@@ -429,7 +663,7 @@ const subServers = [
     background: linear-gradient(180deg, rgba(148, 197, 255, 0.1), var(--link), rgba(148, 197, 255, 0.1));
   }
 
-  .arch-stage,
+  .arch-cell,
   .arch-node.is-root,
   .arch-node.is-hub,
   .arch-node.is-child {
@@ -441,12 +675,11 @@ const subServers = [
   }
 
   /* 每个节点指向导轨的横肢 */
-  .arch-stage {
+  .arch-cell {
     position: relative;
   }
 
-  .arch-stage::before,
-  .arch-node.is-child::before {
+  .arch-cell::before {
     content: '';
     position: absolute;
     left: -20px;
@@ -455,11 +688,7 @@ const subServers = [
     height: 2px;
     transform: translateY(-50%);
     background: var(--link);
-  }
-
-  /* 竖排时不需要横向连线与竖脊 */
-  .arch-link {
-    display: none;
+    opacity: 0.7;
   }
 
   .arch-branch {
@@ -471,24 +700,32 @@ const subServers = [
     position: static;
     display: block;
     margin-bottom: 8px;
-  }
-
-  .arch-branch-title {
     left: 0;
   }
 
   .arch-branch-list {
-    padding-left: 0;
-    margin-block: 0;
     gap: 10px;
-  }
-
-  .arch-branch-list::before {
-    display: none;
   }
 
   .arch-scroll {
     padding: 16px 0 20px;
+  }
+}
+
+/* ===================== 减少动效偏好 ===================== */
+@media (prefers-reduced-motion: reduce) {
+  .arch-cell :deep(.cn) {
+    animation: none;
+  }
+
+  .arch-wire-flow {
+    animation: none;
+    stroke-dasharray: 46 150;
+    opacity: 0.7;
+  }
+
+  .arch-cell {
+    transition: none;
   }
 }
 </style>

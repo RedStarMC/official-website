@@ -1,5 +1,5 @@
 <template>
-  <article class="cn" :class="[`is-${status}`, { 'is-plain': plain }]">
+  <article class="cn" :class="[`is-${status}`, { 'is-plain': plain, 'is-active': active }]">
     <img v-if="icon" class="cn-icon" :src="icon" alt="" loading="lazy" />
     <div class="cn-body">
       <div class="cn-head">
@@ -14,6 +14,10 @@
       <span class="cn-port">{{ port }}</span>
       <span class="cn-port-label">port</span>
     </div>
+
+    <span class="cn-hint" :class="{ 'is-visible': active }">
+      点击查看详情<b>›</b>
+    </span>
   </article>
 </template>
 
@@ -30,6 +34,7 @@ withDefaults(
     icon?: string
     tag?: string
     plain?: boolean
+    active?: boolean
   }>(),
   {
     port: '',
@@ -38,6 +43,7 @@ withDefaults(
     icon: '',
     tag: '',
     plain: false,
+    active: false,
   },
 )
 </script>
@@ -53,19 +59,21 @@ withDefaults(
   padding: 15px 16px 15px 19px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(9, 20, 38, 0.72);
+  background: rgba(9, 20, 38, 0.78);
   box-shadow:
     0 10px 30px -18px rgba(0, 0, 0, 0.9),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
   overflow: hidden;
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
 }
 
-.cn:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.22);
+.cn.is-active {
+  border-color: rgba(142, 240, 192, 0.55);
+  background: rgba(13, 30, 52, 0.92);
   box-shadow:
-    0 16px 34px -18px rgba(0, 0, 0, 0.95),
+    0 18px 40px -20px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(142, 240, 192, 0.18),
+    0 0 26px -6px rgba(142, 240, 192, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -132,30 +140,6 @@ withDefaults(
   white-space: nowrap;
 }
 
-.cn-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  flex-shrink: 0;
-  padding-left: 6px;
-}
-
-.cn-port {
-  font-family: var(--font-jetbrains), monospace;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: rgba(242, 232, 213, 0.78);
-}
-
-.cn-port-label {
-  font-family: var(--font-jetbrains), monospace;
-  font-size: 8px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.28);
-}
-
 .cn-id {
   margin-top: 1px;
   font-family: var(--font-jetbrains), monospace;
@@ -175,6 +159,71 @@ withDefaults(
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  transition: color 0.3s ease, opacity 0.3s ease;
+}
+
+/* 吸附后：详情提示 */
+.cn-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-family: var(--font-noto), sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #8ef0c0;
+  background: rgba(142, 240, 192, 0.12);
+  border: 1px solid rgba(142, 240, 192, 0.38);
+  box-shadow: 0 0 16px -4px rgba(142, 240, 192, 0.55);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.cn-hint b {
+  margin-left: 2px;
+  font-weight: 400;
+}
+
+.cn-hint.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cn.is-active .cn-role {
+  opacity: 0.3;
+}
+
+.cn-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+  padding-left: 6px;
+  transition: opacity 0.3s ease;
+}
+
+.cn.is-active .cn-meta {
+  opacity: 0.2;
+}
+
+.cn-port {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(242, 232, 213, 0.78);
+}
+
+.cn-port-label {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.28);
 }
 
 .cn-dot {
