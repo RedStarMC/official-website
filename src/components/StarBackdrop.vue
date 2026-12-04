@@ -12,7 +12,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-/** 有滚动进度的容器（由页面自身渲染） */
 let scrollRoot: HTMLElement | null = null
 
 const gRef = ref<SVGGElement | null>(null)
@@ -21,28 +20,30 @@ const mainRef = ref<SVGPathElement | null>(null)
 
 type RGB = [number, number, number]
 
-/**
- * 星星是一个「矢量图案」：五角星（还原原设计的五角星 + 双影斜切）。
- *
- * 固定几何（用户原设计：一颗大五角星靠左、只露一部分作背景装饰）：
- * - x/y     相对视口中心的偏移（vw / vh）
- * - rot     旋转角度
- * - r       外接半径，按 min(视口宽,高) 的比例
- * - rIn     内顶点半径 / 外接半径（0.382 = 经典五角星）
- * - skew    斜切（还原原图「斜切」观感）
- * - scale   额外缩放
- * - opacity 整体透明度（背景装饰，克制）
- */
-const GEO = {
-  x: -32,
-  y: 4,
-  rot: -16,
-  r: 0.58,
-  rIn: 0.382,
-  skew: -12,
-  scale: 1,
-  opacity: 0.5,
+type Pose = {
+  x: number      // 相对视口中心的水平偏移（vw）
+  y: number      // 相对视口中心的垂直偏移（vh）
+  rot: number    // 旋转角度（deg）
+  r: number      // 外接半径 = r * min(vw, vh)
+  skew: number   // 斜切角度（还原原图「斜切」观感）
+  opacity: number
 }
+
+// 经典五角星内凹比（0.382 = 内顶点半径 / 外接半径）
+const R_IN = 0.382
+
+/**
+ * 姿态随翻页插值。
+ * 首页/管理组/页脚：无星（opacity 0 —— heroBg 首页自带烘焙星，管理组/页脚原设计本就没有星）。
+ * 社区（简介）/架构：位置、旋转、半径按最初版（原 .comm-bg / .arch-bg 的 object-cover 星图实测映射）。
+ */
+const POSES: Pose[] = [
+  { x: -31, y: 23,  rot: 0,   r: 0.535, skew: -12, opacity: 0 },    // 首页：无星
+  { x: -31, y: 23,  rot: 0,   r: 0.535, skew: -12, opacity: 0.5 },  // 社区/简介：原 .comm-bg（左下）
+  { x: -35, y: -29, rot: -33, r: 0.539, skew: -12, opacity: 0.5 },  // 架构：原 .arch-bg（左上）
+  { x: -35, y: -29, rot: -33, r: 0.539, skew: -12, opacity: 0 },    // 管理组：无星
+  { x: -35, y: -29, rot: -33, r: 0.539, skew: -12, opacity: 0 },    // 页脚：无星
+]
 
 /** 颜色随翻页变化（用户要求「颜色变化保留」） */
 const COLORS: { c1: RGB; c2: RGB }[] = [
@@ -61,7 +62,23 @@ function lerpColor(a: RGB, b: RGB, t: number): RGB {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 }
 
-/** 按滚动进度（0 = 首页，1 = 社区 ……）只插值颜色 */
+function poseAt(progress: number): Pose {
+  const clamped = Math.min(Math.max(progress, 0), POSES.length - 1)
+  const i = Math.floor(clamped)
+  const j = Math.min(i + 1, POSES.length - 1)
+  const t = clamped - i
+  const a = POSES[i] as Pose
+  const b = POSES[j] as Pose
+  return {
+    x: lerp(a.x, b.x, t),
+    y: lerp(a.y, b.y, t),
+    rot: lerp(a.rot, b.rot, t),
+    r: lerp(a.r, b.r, t),
+    skew: lerp(a.skew, b.skew, t),
+    opacity: lerp(a.opacity, b.opacity, t),
+  }
+}
+
 function colorAt(progress: number): { c1: RGB; c2: RGB } {
   const clamped = Math.min(Math.max(progress, 0), COLORS.length - 1)
   const i = Math.floor(clamped)
@@ -74,21 +91,6 @@ function colorAt(progress: number): { c1: RGB; c2: RGB } {
     c2: lerpColor(a.c2, b.c2, t),
   }
 }
-
-/*
- * 「由首页到次页的星星变化」暂时不用了（用户要求注释掉）。
- * 下面保留按滚动插值位置/旋转/大小/斜切的旧逻辑，仅作占位，
- * 将来要恢复翻页变形时取消注释即可。
- *
- * type Pose = { x: number; y: number; rot: number; r: number; rIn: number; skew: number; scale: number; opacity: number }
- * const POSES: Pose[] = [
- *   { x: -30, y: -28, rot: -24, r: 0.55, rIn: 0.16, skew: -14, scale: 1, opacity: 0.18 },
- *   { x: -36, y: -10, rot: -12, r: 0.6,  rIn: 0.3,  skew: -8,  scale: 0.95, opacity: 0.4 },
- *   { x: -38, y: 22,  rot: 8,   r: 0.55, rIn: 0.42, skew: 2,   scale: 0.9, opacity: 0.34 },
- *   { x: -42, y: 38,  rot: 22,  r: 0.5,  rIn: 0.28, skew: 10,  scale: 0.85, opacity: 0.22 },
- *   { x: -46, y: 48,  rot: 32,  r: 0.45, rIn: 0.2,  skew: 16,  scale: 0.8, opacity: 0.14 },
- * ]
- */
 
 /** 五角星路径：5 个外尖点 + 5 个内顶点，直线连接（经典五角星） */
 function starPath(R: number, r: number): string {
@@ -113,7 +115,7 @@ function starPath(R: number, r: number): string {
   return d + ' Z'
 }
 
-/** 直接写 SVG 属性（滚动时逐帧跟随，只变颜色，几何固定） */
+/** 逐帧跟随滚动：位置/旋转/大小/斜切/颜色都随进度插值 */
 function apply(progress: number) {
   const g = gRef.value
   const main = mainRef.value
@@ -125,29 +127,31 @@ function apply(progress: number) {
   const vmin = Math.min(vw, vh)
   const isMobile = vw < 768
 
-  // 手机上再缩小、再往左推，只留一角做点缀
-  const r = (isMobile ? GEO.r * 0.7 : GEO.r) * vmin
-  const xOff = isMobile ? GEO.x - 14 : GEO.x
+  const pose = poseAt(progress)
 
-  const d = starPath(r, r * GEO.rIn)
+  // 手机上缩小、再往左推，只露一角做点缀
+  const r = (isMobile ? pose.r * 0.7 : pose.r) * vmin
+  const xOff = isMobile ? pose.x - 14 : pose.x
+
+  const d = starPath(r, r * R_IN)
   main.setAttribute('d', d)
   echo.setAttribute('d', d)
 
   const cx = vw / 2 + (xOff / 100) * vw
-  const cy = vh / 2 + (GEO.y / 100) * vh
+  const cy = vh / 2 + (pose.y / 100) * vh
   g.setAttribute(
     'transform',
-    `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${GEO.rot.toFixed(2)}) skewX(${GEO.skew.toFixed(2)}) scale(${GEO.scale.toFixed(3)})`,
+    `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${pose.rot.toFixed(2)}) skewX(${pose.skew.toFixed(2)})`,
   )
 
   // 残影偏移随星大小等比缩放（还原原图「双影」观感）
-  echo.setAttribute('transform', `translate(${(r * 0.04).toFixed(1)} ${(r * 0.06).toFixed(1)})`)
+  echo.setAttribute('transform', `translate(${(r * 0.025).toFixed(1)} ${(r * 0.035).toFixed(1)})`)
 
   const { c1, c2 } = colorAt(progress)
   main.setAttribute('fill', `rgb(${c1[0].toFixed(0)} ${c1[1].toFixed(0)} ${c1[2].toFixed(0)})`)
-  main.setAttribute('opacity', GEO.opacity.toFixed(3))
+  main.setAttribute('opacity', pose.opacity.toFixed(3))
   echo.setAttribute('fill', `rgb(${c2[0].toFixed(0)} ${c2[1].toFixed(0)} ${c2[2].toFixed(0)})`)
-  echo.setAttribute('opacity', (GEO.opacity * 0.55).toFixed(3))
+  echo.setAttribute('opacity', (pose.opacity * 0.55).toFixed(3))
 }
 
 function update() {
