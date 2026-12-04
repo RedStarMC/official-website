@@ -263,6 +263,11 @@ const scrollIcon = `${CDN}/80902103878/960d/f0c6/06b7/58cd0a7c4894408ebe3fcad8f8
 const blockIcon = `${CDN}/80902111096/282e/b5c2/31f2/edd7c9b546b828f37f3d3b28a0243d7b.png`
 const loginIcon = `${CDN}/80902109149/2c0f/f36a/2edf/20c282c0448f4a1db93aed4369f2cd67.png`
 
+import grassIcon from '../assets/icons/grass-block.png'
+import slimefunIcon from '../assets/icons/slimefun-guide.png'
+import redstoneIcon from '../assets/icons/redstone.png'
+import axeIcon from '../assets/icons/wooden-axe.png'
+
 const entry = {
   name: '登录服',
   id: 'login',
@@ -291,10 +296,10 @@ const hub = {
 }
 
 const subServers = [
-  { name: '生存二服', id: 'survival-2', role: '原版生存 · 1.21.x', port: 25862, status: 'online' as const, icon: blockIcon },
-  { name: '生存三服', id: 'survival-3', role: '原版生存 · 1.21.x', port: 25863, status: 'online' as const, icon: blockIcon },
-  { name: '生电服', id: 'redstone', role: '红石生电 · 自动化存档', port: 25000, status: 'online' as const, icon: blockIcon },
-  { name: '建筑服', id: 'build', role: '自由建筑 · 作品收录', port: 11111, status: 'online' as const, icon: blockIcon },
+  { name: '生存二服', id: 'survival-2', role: '原版生存 · 1.21.x', port: 25862, status: 'online' as const, icon: slimefunIcon },
+  { name: '生存三服', id: 'survival-3', role: '原版生存 · 1.21.x', port: 25863, status: 'online' as const, icon: grassIcon },
+  { name: '生电服', id: 'redstone', role: '红石生电 · 自动化存档', port: 25000, status: 'online' as const, icon: redstoneIcon },
+  { name: '建筑服', id: 'build', role: '自由建筑 · 作品收录', port: 11111, status: 'online' as const, icon: axeIcon },
 ]
 
 /** 已归档 / 不可访问：只在「查看入口」里出现，卡片全部游离 */
@@ -1108,7 +1113,7 @@ onBeforeUnmount(() => {
 
 .arch-tree.is-dimmed .arch-cell.is-anchor {
   z-index: 3;
-  opacity: 0.4;
+  opacity: 0.2;
   filter: none;
 }
 
