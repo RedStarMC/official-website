@@ -13,7 +13,7 @@
       </div>
 
       <!-- 头部 -->
-      <header class="arch-header" :class="{ 'is-faded': view === 'archive' }">
+      <header class="arch-header" :class="{ 'is-faded': view === 'archive' || !!detail }">
         <div class="arch-badge">
           <img :src="headerIcon" alt="arch" />
         </div>
@@ -33,7 +33,7 @@
       <div
         ref="treeRef"
         class="arch-tree"
-        :class="{ 'is-dimmed': view === 'archive' }"
+        :class="{ 'is-dimmed': view === 'archive', 'is-muted': !!detail }"
         @mousemove="onMove"
         @mouseleave="onLeave"
       >
@@ -106,7 +106,13 @@
               @mouseenter="setGhost(entry.icon)"
               @mouseleave="setGhost('')"
             >
-              <ArchNode v-bind="entry" tag="入口" :active="activeIndex === 0" class="arch-node is-root" />
+              <ArchNode
+                v-bind="entry"
+                tag="入口"
+                :active="activeIndex === 0"
+                class="arch-node is-root"
+                @click="openDetail(entry, $event)"
+              />
             </div>
           </div>
 
@@ -135,7 +141,13 @@
               @mouseenter="setGhost(hub.icon)"
               @mouseleave="setGhost('')"
             >
-              <ArchNode v-bind="hub" tag="中转" :active="activeIndex === 1" class="arch-node is-hub" />
+              <ArchNode
+                v-bind="hub"
+                tag="中转"
+                :active="activeIndex === 1"
+                class="arch-node is-hub"
+                @click="openDetail(hub, $event)"
+              />
             </div>
           </div>
         </div>
@@ -161,6 +173,7 @@
                   v-bind="item"
                   :active="activeIndex === i + 2"
                   class="arch-node is-child"
+                  @click="openDetail(item, $event)"
                 />
               </div>
             </div>
@@ -228,10 +241,70 @@
               @mouseenter="setGhost(item.icon)"
               @mouseleave="setGhost('')"
             >
-              <ArchNode v-bind="item" class="arch-node archive-node" />
+              <ArchNode
+                v-bind="item"
+                class="arch-node archive-node"
+                @click="openDetail(item, $event)"
+              />
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- 卡片详情：卡片飞到左上角，右侧拉出黑底面板 -->
+      <div v-if="detail" class="arch-detail" @click.self="closeDetail">
+        <div class="detail-card" :class="{ 'is-landed': detailLanded }" :style="detailCardStyle">
+          <ArchNode v-bind="detail" class="arch-node detail-node" />
+        </div>
+
+        <aside class="detail-panel" :class="{ 'is-open': detailLanded }">
+          <header class="dp-head">
+            <div class="dp-icon-box">
+              <img v-if="detail.icon" :src="detail.icon" alt="" />
+              <span v-else class="dp-icon-fallback">?</span>
+            </div>
+            <div class="dp-title">
+              <h3>{{ detail.name }}</h3>
+              <p class="dp-sub">
+                <i class="dp-dot" :class="`is-${detail.status}`" />
+                <span>{{ detail.id }}</span>
+                <em>·</em>
+                <span>{{ detail.status === 'online' ? '在线' : detail.status === 'archived' ? '已归档' : '不可访问' }}</span>
+              </p>
+            </div>
+            <button type="button" class="dp-close" aria-label="关闭" @click="closeDetail">✕</button>
+          </header>
+
+          <dl class="dp-meta">
+            <div>
+              <dt>版本</dt>
+              <dd>{{ detailInfo.version }}</dd>
+            </div>
+            <div>
+              <dt>端口</dt>
+              <dd>{{ detail.port }}</dd>
+            </div>
+            <div>
+              <dt>地址</dt>
+              <dd class="dp-addr">mc.redstarmc.top:{{ detail.port }}</dd>
+            </div>
+          </dl>
+
+          <section class="dp-body">
+            <h4>玩法介绍</h4>
+            <p>{{ detailInfo.intro }}</p>
+          </section>
+
+          <ul class="dp-tags">
+            <li v-for="t in detailInfo.tags" :key="t">{{ t }}</li>
+          </ul>
+
+          <footer class="dp-foot">
+            <span class="dp-key">ESC</span>
+            <span class="dp-foot-desktop">返回架构图</span>
+            <span class="dp-foot-mobile">点击上方空白处返回</span>
+          </footer>
+        </aside>
       </div>
 
       <!-- 滚动提示 -->
@@ -243,7 +316,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ArchNode from '../components/ArchNode.vue'
 import ScrollIndicator from '../components/ScrollIndicator.vue'
 
@@ -267,6 +340,82 @@ import grassIcon from '../assets/icons/grass-block.png'
 import slimefunIcon from '../assets/icons/slimefun-guide.png'
 import redstoneIcon from '../assets/icons/redstone.png'
 import axeIcon from '../assets/icons/wooden-axe.png'
+
+/* 详情面板内容：版本 / 玩法介绍 / 标签（版本号是占位，等真实信息替换） */
+interface DetailInfo {
+  version: string
+  intro: string
+  tags: string[]
+}
+
+const DETAIL_INFO: Record<string, DetailInfo> = {
+  login: {
+    version: '1.8 – 1.21.11 全版本',
+    intro:
+      '进服第一站。客户端连上来先在这里完成账号验证与版本适配，通过后自动把你送进主城服，全程不用手动切服。反压测模块会拦掉异常握手，正常玩家几乎无感。',
+    tags: ['全版本互通', '自动跳转', '反压测'],
+  },
+  hub: {
+    version: '1.21.4',
+    intro:
+      '所有玩家的落地大厅，也是通往各子服的中转站。这里放着传送门、服内商店和活动入口；想去的子服直接走对应的门，或者用指令跳转。',
+    tags: ['中转大厅', '传送门', '活动入口'],
+  },
+  'survival-2': {
+    version: '1.21.4',
+    intro:
+      '带粘液科技（Slimefun）的生存线。除了原版生存，还能沿着科技树造机器、铺自动化产线，从手搓电路一路肝到核反应堆。',
+    tags: ['粘液科技', '科技树', '自动化'],
+  },
+  'survival-3': {
+    version: '1.21.4',
+    intro:
+      '纯原版生存线，不装大型玩法插件。适合想安安静静造家、种田、刷怪的玩家，地图长期不重置。',
+    tags: ['原版生存', '长期存档', '建造'],
+  },
+  redstone: {
+    version: '1.21.4',
+    intro:
+      '红石与生电（生存电路）专服。允许大规模农场与自动化装置，服务器已针对红石更新做过优化，不会因为大型装置把 TPS 拉垮。',
+    tags: ['红石', '自动化农场', '性能优化'],
+  },
+  build: {
+    version: '1.21.x',
+    intro:
+      '自由建筑服，创造模式起步。作品完成后可以提交收录，通过审核后会进入官方作品集，在社区页展示。',
+    tags: ['创造模式', '作品收录', '审核入档'],
+  },
+  'survival-1': {
+    version: '1.20.4',
+    intro:
+      '第一个生存赛季的存档，已停止对外开放。世界只读留存，老玩家的房子和地形都还在，作为纪念保留。',
+    tags: ['第一赛季', '只读留存', '纪念'],
+  },
+  'survival-4': {
+    version: '1.21.1',
+    intro:
+      '新赛季上线前的测试服，用来验证插件兼容与地形生成。赛季结束后归档，不再对外连接。',
+    tags: ['测试赛季', '插件验证', '已归档'],
+  },
+  creative: {
+    version: '1.21.4',
+    intro:
+      '早期的创造服，大量建筑在这里孵化，成熟后才会搬去正式的建筑服。现已归档。',
+    tags: ['创造', '建筑孵化', '已归档'],
+  },
+  minigame: {
+    version: '1.21.4',
+    intro:
+      '自制小游戏合集：躲猫猫、跑酷、战争之王等，活动期间限时开放。目前因故停摆，端口暂时无法连接。',
+    tags: ['小游戏', '限时活动', '暂停开放'],
+  },
+  archive: {
+    version: '1.20.1',
+    intro:
+      '更早的老世界，只做数据留存，不再启动服务端。留个记录，证明它们来过。',
+    tags: ['老世界', '只读', '已归档'],
+  },
+}
 
 const entry = {
   name: '登录服',
@@ -489,6 +638,66 @@ const activeIndex = ref(-1)
 /** tree = 架构图；archive = 已归档/不可访问（卡片全部游离） */
 const view = ref<'tree' | 'archive'>('tree')
 
+/* ============================ 卡片详情 ============================ */
+interface ArchItem {
+  name: string
+  id: string
+  role?: string
+  port?: number | string
+  status?: 'online' | 'archived' | 'offline'
+  icon?: string
+}
+
+const detail = ref<ArchItem | null>(null)
+const detailInfo = ref<DetailInfo>({ version: '—', intro: '', tags: [] })
+const detailLanded = ref(false)
+const detailFrom = ref({ left: 0, top: 0, width: 0, height: 0 })
+const detailTarget = ref({ left: 0, top: 0 })
+
+const detailCardStyle = computed(() => {
+  const f = detailFrom.value
+  const p = detailLanded.value ? detailTarget.value : { left: f.left, top: f.top }
+  return {
+    width: `${f.width}px`,
+    height: `${f.height}px`,
+    transform: `translate3d(${p.left}px, ${p.top}px, 0)`,
+  }
+})
+
+function openDetail(item: ArchItem, ev: Event) {
+  const el = ev.currentTarget as HTMLElement | null
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  detailFrom.value = { left: r.left, top: r.top, width: r.width, height: r.height }
+  detailInfo.value =
+    DETAIL_INFO[item.id] ?? { version: '—', intro: item.role ?? '', tags: [] }
+  detailTarget.value = {
+    left: Math.round(Math.max(20, window.innerWidth * 0.045)),
+    top: Math.round(Math.max(84, window.innerHeight * 0.11)),
+  }
+  detail.value = item
+  detailLanded.value = false
+  document.body.classList.add('arch-detail-open')
+  setGhost('')
+  onLeave()
+  // 先按原位渲染一帧，再切到目标位置触发 transition（用定时器而非 rAF，便于无头环境验证）
+  nextTick(() => {
+    setTimeout(() => {
+      detailLanded.value = true
+    }, 32)
+  })
+}
+
+function closeDetail() {
+  detail.value = null
+  detailLanded.value = false
+  document.body.classList.remove('arch-detail-open')
+}
+
+function onDetailKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && detail.value) closeDetail()
+}
+
 const SNAP_RADIUS = 96
 const SNAP_STRENGTH = 0.16
 const SNAP_MAX = 11
@@ -536,7 +745,7 @@ function applyMagnet() {
 }
 
 function onMove(event: MouseEvent) {
-  if (view.value !== 'tree') return
+  if (view.value !== 'tree' || detail.value) return
   pointer = { x: event.clientX, y: event.clientY }
   if (!moveRaf) moveRaf = requestAnimationFrame(applyMagnet)
 }
@@ -741,6 +950,7 @@ onMounted(() => {
   window.addEventListener('resize', scheduleMeasure)
   window.addEventListener('resize', onGhostResize)
   window.addEventListener('load', scheduleMeasure)
+  window.addEventListener('keydown', onDetailKey)
 
   // 字体/图片加载完成后重新量一次
   scheduleMeasure()
@@ -756,6 +966,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', scheduleMeasure)
   window.removeEventListener('resize', onGhostResize)
   window.removeEventListener('load', scheduleMeasure)
+  window.removeEventListener('keydown', onDetailKey)
+  document.body.classList.remove('arch-detail-open')
   if (measureRaf) cancelAnimationFrame(measureRaf)
   if (moveRaf) cancelAnimationFrame(moveRaf)
   stopWireLoop()
@@ -1497,6 +1709,304 @@ onBeforeUnmount(() => {
 
   .arch-cell {
     transition: none;
+  }
+}
+/* ===================== 卡片详情 ===================== */
+.arch-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(4, 6, 12, 0.74);
+  animation: detailScrim 0.26s ease-out both;
+}
+
+@keyframes detailScrim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 被点中的卡片：从原位飞到左上角 */
+.detail-card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  will-change: transform;
+  transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.detail-node {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.detail-node :deep(.cn) {
+  height: 100%;
+  border-color: rgba(232, 238, 252, 0.5);
+  box-shadow: 14px 14px 0 0 rgba(0, 0, 0, 0.85);
+  background: #0b1524;
+}
+
+.detail-node :deep(.cn-hint) {
+  display: none;
+}
+
+/* 右侧黑底详情面板 */
+.detail-panel {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.8vw, 26px);
+  width: clamp(320px, 36vw, 520px);
+  padding: clamp(24px, 3vw, 44px) clamp(22px, 2.6vw, 40px) clamp(20px, 2.4vw, 32px);
+  background: #05070c;
+  border-left: 2px solid rgba(232, 238, 252, 0.18);
+  box-shadow: -40px 0 80px -30px rgba(0, 0, 0, 0.95);
+  overflow-y: auto;
+  transform: translateX(100%);
+  opacity: 0;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
+    opacity 0.34s ease-out 0.14s;
+}
+
+.detail-panel.is-open {
+  transform: none;
+  opacity: 1;
+}
+
+.dp-head {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.2vw, 18px);
+}
+
+.dp-icon-box {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 6vw, 84px);
+  height: clamp(64px, 6vw, 84px);
+  flex-shrink: 0;
+  border: 2px solid rgba(232, 238, 252, 0.22);
+  background: #0a1322;
+}
+
+.dp-icon-box img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.dp-icon-fallback {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 26px;
+  color: rgba(232, 238, 252, 0.4);
+}
+
+.dp-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.dp-title h3 {
+  font-family: var(--font-noto), sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.15rem, 1.7vw, 1.5rem);
+  line-height: 1.15;
+  color: #fff;
+}
+
+.dp-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 7px;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(232, 238, 252, 0.55);
+}
+
+.dp-sub em {
+  font-style: normal;
+  opacity: 0.4;
+}
+
+.dp-dot {
+  width: 8px;
+  height: 8px;
+  background: #3ddc84;
+}
+
+.dp-dot.is-archived {
+  background: #a78bfa;
+}
+
+.dp-dot.is-offline {
+  background: #7c8494;
+}
+
+.dp-close {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 2px solid rgba(232, 238, 252, 0.28);
+  background: transparent;
+  color: rgba(232, 238, 252, 0.8);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease-out,
+    color 0.18s ease-out,
+    background 0.18s ease-out;
+}
+
+.dp-close:hover {
+  border-color: #ff6b6b;
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.08);
+}
+
+.dp-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: rgba(232, 238, 252, 0.14);
+  border: 1px solid rgba(232, 238, 252, 0.14);
+}
+
+.dp-meta > div {
+  padding: 12px 14px;
+  background: #080b12;
+}
+
+.dp-meta > div:last-child {
+  grid-column: 1 / -1;
+}
+
+.dp-meta dt {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(232, 238, 252, 0.42);
+}
+
+.dp-meta dd {
+  margin-top: 6px;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #e8eefc;
+}
+
+.dp-addr {
+  font-size: 13px !important;
+  color: #8ef0c0 !important;
+}
+
+.dp-body h4 {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #ffd166;
+}
+
+.dp-body p {
+  margin-top: 12px;
+  font-family: var(--font-noto), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: rgba(232, 238, 252, 0.78);
+}
+
+.dp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.dp-tags li {
+  padding: 4px 10px 3px;
+  border: 1px solid rgba(142, 240, 192, 0.35);
+  background: rgba(142, 240, 192, 0.08);
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #8ef0c0;
+}
+
+.dp-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(232, 238, 252, 0.1);
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(232, 238, 252, 0.35);
+}
+
+.dp-foot-mobile {
+  display: none;
+}
+
+.dp-key {
+  padding: 2px 6px 1px;
+  border: 1px solid rgba(232, 238, 252, 0.24);
+  color: rgba(232, 238, 252, 0.6);
+}
+
+/* 详情态：其它卡片压暗、连线退后 */
+.arch-tree.is-muted .arch-cell {
+  opacity: 0.14;
+  filter: grayscale(0.5) brightness(0.65);
+}
+
+.arch-tree.is-muted .arch-wires {
+  opacity: 0.1;
+}
+
+@media (max-width: 767px) {
+  .detail-card {
+    display: none;
+  }
+
+  .dp-key,
+  .dp-foot-desktop {
+    display: none;
+  }
+
+  .dp-foot-mobile {
+    display: inline;
+  }
+
+  .detail-panel {
+    width: 100%;
+    top: auto;
+    height: 66vh;
+    border-left: 0;
+    border-top: 2px solid rgba(232, 238, 252, 0.2);
+    transform: translateY(100%);
+  }
+
+  .detail-panel.is-open {
+    transform: none;
   }
 }
 </style>

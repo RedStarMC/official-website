@@ -116,3 +116,11 @@ body::-webkit-scrollbar {
   height: 0;
   display: none;
 }
+
+/* 架构页打开卡片详情时，导航与页指示器让位（否则会盖住右侧面板） */
+body.arch-detail-open .animate-nav-drop,
+body.arch-detail-open .page-indicator {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.24s ease-out;
+}
