@@ -85,6 +85,28 @@ async function copyAddress() {
   padding-right: clamp(16px, 1.6vw, 24px) !important;
   box-shadow: -10px 8px 24px -14px rgba(10, 12, 24, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset -12px 0 18px -14px rgba(10, 12, 24, 0.45) !important;
 }
+/* 窄屏（768–1100）：卡片变窄，收掉长标签避免内容顶出边界 */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .addr-bar--flush {
+    padding-left: 18px !important;
+    padding-right: 12px !important;
+  }
+  .addr-bar--flush .addr-label {
+    display: none;
+  }
+  .addr-bar--flush .addr-dot-wrap {
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .addr-bar--flush .addr-info {
+    margin-left: 10px !important;
+  }
+  .addr-bar--flush .addr-value {
+    font-size: 14px !important;
+    margin: 0 8px !important;
+  }
+}
+
 /* 插口缝：右端贴着面板边界的那道细缝 */
 .addr-bar--flush::after {
   content: '';

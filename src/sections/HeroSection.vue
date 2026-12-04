@@ -90,7 +90,7 @@
         :style="{ backgroundImage: `url(${tagsBg})`, aspectRatio: '1230 / 1209' }"
       >
         <div
-          class="tags-pills absolute left-[16.26%] top-[50.46%] flex gap-[clamp(24px,3.54vw,60px)]"
+          class="tags-pills absolute top-[50.46%] flex gap-[clamp(24px,3.54vw,60px)]"
         >
           <div
             v-for="(tag, i) in tags"
@@ -236,6 +236,38 @@ const tags = ref([
 </script>
 
 <style scoped>
+/* 四个标签胶囊：右端与页面右边界保持与左侧文案相同的 5% 安全距离 */
+.tags-pills {
+  right: calc(5vw - 22.12vw); /* = -17.12vw：板右缘(77.88vw) 到 95vw 的差值 */
+  left: auto;
+}
+
+/* 视口大于 1500px 时 .hero-tags 触发 max-width:360px，板右缘改为 80vw - 31.8px */
+@media (min-width: 1501px) {
+  .tags-pills {
+    right: calc(-15vw - 31.8px);
+  }
+}
+
+/* 窄屏（768–1100）：标签整体上移并收小，避免和底部 SCROLL 提示打架 */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .hero-tags {
+    bottom: 11%;
+  }
+  .tags-pills {
+    gap: 12px !important;
+  }
+  .tag-pill {
+    width: auto !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+  }
+  .tag-pill span {
+    margin-left: 6px !important;
+    font-size: 12px !important;
+  }
+}
+
 /* ===== 原有动画 ===== */
 @keyframes floatFromLeft {
   from {
