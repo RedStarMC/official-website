@@ -1,6 +1,7 @@
 <template>
   <div
       class="addr-bar flex h-[89px] w-full items-center rounded-xl bg-brand-card shadow-[0_4px_10px_0_rgba(0,0,0,0.3)]"
+      :class="{ 'addr-bar--flush': flushRight }"
       :style="{ zIndex: 20, padding: '0 clamp(16px, 2vw, 28px)' }"
   >
     <!-- 状态圆（左侧） -->
@@ -48,10 +49,12 @@ const props = withDefaults(
       address?: string
       label?: string
       copyIconSrc?: string
+      flushRight?: boolean
     }>(),
     {
       address: 'mc.redstarmc.top',
       label: '服务器地址',
+      flushRight: false,
       copyIconSrc:
           'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902099440/4ead/6abc/0db9/8b0f77c4f4aa0c2799291255e54f0a27.png',
     },
@@ -74,6 +77,24 @@ async function copyAddress() {
 </script>
 
 <style scoped>
+/* 贴边形态：左端大圆角、右端直角插进页面边界 */
+.addr-bar--flush {
+  position: relative;
+  border-radius: 999px 0 0 999px !important;
+  padding-left: clamp(24px, 2.4vw, 38px) !important;
+  padding-right: clamp(16px, 1.6vw, 24px) !important;
+  box-shadow: -10px 8px 24px -14px rgba(10, 12, 24, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset -12px 0 18px -14px rgba(10, 12, 24, 0.45) !important;
+}
+/* 插口缝：右端贴着面板边界的那道细缝 */
+.addr-bar--flush::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  right: 0;
+  width: 1px;
+  background: rgba(18, 18, 28, 0.12);
+}
 /* 桌面端：让 .addr-row 不参与布局，保持原有 flex 排版不变 */
 .addr-row {
   display: contents;

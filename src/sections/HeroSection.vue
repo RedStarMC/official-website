@@ -6,12 +6,13 @@
   >
     <!-- 服务器地址栏：从右滑入 / 向右滑出 -->
     <div
-      :class="['hero-address absolute right-[3.33%] top-[15.82%] z-20', addressAnim]"
-      style="width: clamp(280px, 33.33vw, 480px)"
+      :class="['hero-address absolute right-0 top-[15.82%] z-20', addressAnim]"
+      style="width: clamp(340px, 38vw, 560px)"
     >
       <ServerAddressBar
         address="mc.redstarmc.top"
         label="服务器地址"
+        flush-right
         style="width: 100%"
       />
     </div>
@@ -464,7 +465,7 @@ const tags = ref([
   .hero-address {
     position: static !important;
     width: auto !important;
-    margin: 78px 5% 0;
+    margin: 78px 0 0 5%;
   }
 
   /* 文案：整体沉到底部上方 */
