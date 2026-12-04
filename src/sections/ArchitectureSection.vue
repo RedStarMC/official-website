@@ -26,12 +26,12 @@
 
       <!-- 树状拓扑：登录服 → 主城服 → 各子服（按玩家进服顺序） -->
       <div
+        v-show="view === 'tree'"
         ref="treeRef"
         class="arch-tree"
         @mousemove="onMove"
         @mouseleave="onLeave"
       >
-        <!-- 曲线连线（桌面端由 JS 量出锚点后绘制） -->
         <svg
           v-if="isDesktop && size.w"
           ref="svgRef"
@@ -91,17 +91,32 @@
           </text>
         </svg>
 
-        <!-- 01 认证入口 -->
-        <div class="arch-cell" :style="{ '--float-delay': '0s' }">
-          <div class="arch-float">
-            <ArchNode v-bind="entry" tag="入口" :active="activeIndex === 0" class="arch-node is-root" />
+
+        <!-- 01 认证入口 + 游离的神秘服务器 -->
+        <div class="arch-col is-entry">
+          <div class="arch-cell" data-idx="0" :style="{ '--float-delay': '0s' }">
+            <div class="arch-float" data-node="entry">
+              <ArchNode v-bind="entry" tag="入口" :active="activeIndex === 0" class="arch-node is-root" />
+            </div>
+          </div>
+
+          <div
+            class="arch-cell is-mystery"
+            data-magnet="off"
+            :style="{ '--float-delay': '-1.6s' }"
+          >
+            <div class="arch-float" data-node="mystery">
+              <ArchNode v-bind="mystery" tag="未知" class="arch-node is-mystery-node" />
+            </div>
           </div>
         </div>
 
         <!-- 02 中转主城 -->
-        <div class="arch-cell" :style="{ '--float-delay': '-2.2s' }">
-          <div class="arch-float">
-            <ArchNode v-bind="hub" tag="中转" :active="activeIndex === 1" class="arch-node is-hub" />
+        <div class="arch-col is-hub">
+          <div class="arch-cell" data-idx="1" :style="{ '--float-delay': '-2.2s' }">
+            <div class="arch-float" data-node="hub">
+              <ArchNode v-bind="hub" tag="中转" :active="activeIndex === 1" class="arch-node is-hub" />
+            </div>
           </div>
         </div>
 
@@ -113,9 +128,10 @@
               v-for="(item, i) in subServers"
               :key="item.id"
               class="arch-cell"
+              :data-idx="i + 2"
               :style="{ '--float-delay': `${-1.2 - i * 1.1}s` }"
             >
-              <div class="arch-float">
+              <div class="arch-float" data-node="child">
                 <ArchNode
                   v-bind="item"
                   :active="activeIndex === i + 2"
@@ -123,6 +139,39 @@
                 />
               </div>
             </div>
+          </div>
+
+          <button type="button" class="arch-archive-chip" @click="openArchive">
+            <i class="chip-dot" />
+            已归档 / 不可访问
+            <b>{{ archivedServers.length }}</b>
+            台
+            <span class="chip-arrow">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 已归档 / 不可访问：这里没有连线，卡片全部游离 -->
+      <div v-show="view === 'archive'" class="arch-archive">
+        <header class="archive-head">
+          <button type="button" class="archive-back" @click="closeArchive">
+            <span>←</span>
+            返回架构图
+          </button>
+          <div class="archive-titles">
+            <h3>已归档 / 不可访问</h3>
+            <p>停止对外开放的服务器 · 仅作留存</p>
+          </div>
+        </header>
+
+        <div class="archive-field">
+          <div
+            v-for="(item, i) in archivedServers"
+            :key="item.id"
+            class="archive-float"
+            :style="archiveStyle(i)"
+          >
+            <ArchNode v-bind="item" class="arch-node archive-node" />
           </div>
         </div>
       </div>
@@ -136,7 +185,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ArchNode from '../components/ArchNode.vue'
 import ScrollIndicator from '../components/ScrollIndicator.vue'
 
@@ -165,6 +214,15 @@ const entry = {
   icon: loginIcon,
 }
 
+/** 游离在登录服下方的「神秘服务器」：不接任何连线 */
+const mystery = {
+  name: '神秘服务器',
+  id: 'unknown',
+  role: '信号断续 · 端口不可探明',
+  port: '????',
+  status: 'offline' as const,
+}
+
 const hub = {
   name: '主城服',
   id: 'hub',
@@ -175,10 +233,19 @@ const hub = {
 }
 
 const subServers = [
-  { name: '生存服', id: 'survival', role: '原版生存 1.20.x', port: 25566, status: 'online' as const, icon: blockIcon },
-  { name: '创造服', id: 'creative', role: '无限创造 建筑孵化', port: 25567, status: 'online' as const, icon: blockIcon },
-  { name: '小游戏服', id: 'minigame', role: '内含数十款自制小游戏', port: 25568, status: 'online' as const, icon: blockIcon },
-  { name: '归档服', id: 'archived', role: '老玩家可以进入', port: 25569, status: 'archived' as const, icon: blockIcon },
+  { name: '生存二服', id: 'survival-2', role: '原版生存 · 1.21.x', port: 25862, status: 'online' as const, icon: blockIcon },
+  { name: '生存三服', id: 'survival-3', role: '原版生存 · 1.21.x', port: 25863, status: 'online' as const, icon: blockIcon },
+  { name: '生电服', id: 'redstone', role: '红石生电 · 自动化存档', port: 25000, status: 'online' as const, icon: blockIcon },
+  { name: '建筑服', id: 'build', role: '自由建筑 · 作品收录', port: 11111, status: 'online' as const, icon: blockIcon },
+]
+
+/** 已归档 / 不可访问：只在「查看入口」里出现，卡片全部游离 */
+const archivedServers = [
+  { name: '生存一服', id: 'survival-1', role: '原版生存 · 旧赛季', port: 25861, status: 'archived' as const, icon: blockIcon },
+  { name: '生存四服', id: 'survival-4', role: '原版生存 · 测试赛季', port: 25864, status: 'archived' as const, icon: blockIcon },
+  { name: '创造服', id: 'creative', role: '无限创造 · 建筑孵化', port: 25567, status: 'archived' as const, icon: blockIcon },
+  { name: '小游戏服', id: 'minigame', role: '自制小游戏合集', port: 25568, status: 'offline' as const, icon: blockIcon },
+  { name: '归档服', id: 'archive', role: '老世界留存 · 只读', port: 25569, status: 'archived' as const, icon: blockIcon },
 ]
 
 /* ============================ 曲线连线 ============================ */
@@ -212,17 +279,26 @@ function measure(): { w: number; h: number; wires: Wire[]; labels: WireLabel[] }
   const box = tree.getBoundingClientRect()
   const w = Math.round(box.width)
   const h = Math.round(box.height)
+  if (!w || !h) return null
 
   if (!isDesktop.value) {
     return { w, h, wires: [], labels: [] }
   }
 
+  // 只认「有连线的三种节点」：入口、主城、分区子服；
+  // 神秘服务器与归档入口是游离的，不参与连线。
+  const entryEl = tree.querySelector<HTMLElement>('.arch-float[data-node="entry"]')
+  const hubEl = tree.querySelector<HTMLElement>('.arch-float[data-node="hub"]')
+  const childEls = Array.from(
+    tree.querySelectorAll<HTMLElement>('.arch-float[data-node="child"]'),
+  )
+  if (!entryEl || !hubEl || childEls.length < 2) {
+    return { w, h, wires: [], labels: [] }
+  }
+
   // 量「浮动层」的实时位置：它同时携带 CSS 漂浮动画与磁吸位移，
   // 这样连线端点才能跟着卡片走。
-  const floats = Array.from(tree.querySelectorAll<HTMLElement>('.arch-float'))
-  if (floats.length < 6) return { w, h, wires: [], labels: [] }
-
-  const rects = floats.map((el) => {
+  const rel = (el: HTMLElement) => {
     const r = el.getBoundingClientRect()
     return {
       left: r.left - box.left,
@@ -231,12 +307,12 @@ function measure(): { w: number; h: number; wires: Wire[]; labels: WireLabel[] }
       bottom: r.bottom - box.top,
       cy: r.top - box.top + r.height / 2,
     }
-  })
+  }
 
-  type Rect = (typeof rects)[number]
-  const from = rects[0] as Rect
-  const via = rects[1] as Rect
-  const branches = rects.slice(2)
+  type Rect = ReturnType<typeof rel>
+  const from = rel(entryEl)
+  const via = rel(hubEl)
+  const branches = childEls.map(rel)
 
   const wires: Wire[] = []
   const labels: WireLabel[] = []
@@ -333,6 +409,9 @@ function stopWireLoop() {
 
 /* ============================ 磁吸 + 详情提示 ============================ */
 const activeIndex = ref(-1)
+/** tree = 架构图；archive = 已归档/不可访问（卡片全部游离） */
+const view = ref<'tree' | 'archive'>('tree')
+
 const SNAP_RADIUS = 96
 const SNAP_STRENGTH = 0.16
 const SNAP_MAX = 11
@@ -343,7 +422,8 @@ let moveRaf = 0
 function cells(): HTMLElement[] {
   const tree = treeRef.value
   if (!tree) return []
-  return Array.from(tree.querySelectorAll<HTMLElement>('.arch-cell'))
+  // 只有带 data-idx 的节点参与吸附；神秘服务器是纯装饰
+  return Array.from(tree.querySelectorAll<HTMLElement>('.arch-cell[data-idx]'))
 }
 
 function applyMagnet() {
@@ -352,7 +432,8 @@ function applyMagnet() {
   let best = -1
   let bestDistance = Infinity
 
-  list.forEach((el, i) => {
+  list.forEach((el) => {
+    const idx = Number(el.dataset.idx ?? -1)
     const r = el.getBoundingClientRect()
     const cx = r.left + r.width / 2
     const cy = r.top + r.height / 2
@@ -367,7 +448,7 @@ function applyMagnet() {
       el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`
       if (distance < bestDistance) {
         bestDistance = distance
-        best = i
+        best = idx
       }
     } else if (el.style.transform) {
       el.style.transform = ''
@@ -378,6 +459,7 @@ function applyMagnet() {
 }
 
 function onMove(event: MouseEvent) {
+  if (view.value !== 'tree') return
   pointer = { x: event.clientX, y: event.clientY }
   if (!moveRaf) moveRaf = requestAnimationFrame(applyMagnet)
 }
@@ -387,6 +469,41 @@ function onLeave() {
   activeIndex.value = -1
   cells().forEach((el) => {
     el.style.transform = ''
+  })
+}
+
+/* ============================ 归档视图 ============================ */
+/** 每张归档卡片的落点（百分比）+ 初始倾角，读起来是「散落」而不是排队 */
+const ARCHIVE_POS = [
+  { left: 1, top: 3, rot: -3.5 },
+  { left: 35, top: 0, rot: 2.5 },
+  { left: 69, top: 7, rot: -2 },
+  { left: 11, top: 50, rot: 3.5 },
+  { left: 46, top: 55, rot: -4 },
+]
+
+function archiveStyle(i: number): Record<string, string> {
+  const p = ARCHIVE_POS[i % ARCHIVE_POS.length] ?? { left: 0, top: 0, rot: 0 }
+  return {
+    left: `${p.left}%`,
+    top: `${p.top}%`,
+    '--rot': `${p.rot}deg`,
+    '--dur': `${7.4 + (i % 3) * 1.4}s`,
+    '--delay': `${-i * 1.9}s`,
+  }
+}
+
+function openArchive() {
+  view.value = 'archive'
+  onLeave()
+  stopWireLoop()
+}
+
+function closeArchive() {
+  view.value = 'tree'
+  nextTick(() => {
+    scheduleMeasure()
+    if (isDesktop.value) startWireLoop()
   })
 }
 
@@ -620,13 +737,13 @@ onBeforeUnmount(() => {
     transform: translate3d(0, 0, 0);
   }
   25% {
-    transform: translate3d(3px, -4px, 0);
+    transform: translate3d(6px, -11px, 0);
   }
   50% {
-    transform: translate3d(-3px, -2px, 0);
+    transform: translate3d(-8px, -4px, 0);
   }
   75% {
-    transform: translate3d(2px, 3px, 0);
+    transform: translate3d(4px, 8px, 0);
   }
 }
 
@@ -653,10 +770,21 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 错落排布：只位移、不缩尺寸 ---------- */
-.arch-tree > .arch-cell:nth-child(1) {
+.arch-col {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  flex-shrink: 0;
+}
+
+.arch-col > .arch-cell {
+  width: 100%;
+}
+
+.arch-col.is-entry {
   translate: 0 -16px;
 }
-.arch-tree > .arch-cell:nth-child(2) {
+.arch-col.is-hub {
   translate: 0 14px;
 }
 
@@ -680,6 +808,157 @@ onBeforeUnmount(() => {
   padding: clamp(8px, 1.4vh, 16px) 0 clamp(10px, 2vh, 20px);
   cursor: pointer;
   flex-shrink: 0;
+}
+
+/* ===================== 神秘服务器（游离） ===================== */
+.arch-node.is-mystery-node {
+  border-style: dashed;
+  border-color: rgba(232, 238, 252, 0.26);
+  background: rgba(10, 19, 34, 0.66);
+  box-shadow: 6px 6px 0 0 rgba(0, 0, 0, 0.38);
+  opacity: 0.9;
+}
+
+.arch-node.is-mystery-node :deep(.cn-name) {
+  color: rgba(232, 238, 252, 0.8);
+}
+
+.arch-node.is-mystery-node :deep(.cn-port) {
+  letter-spacing: 0.12em;
+  color: rgba(232, 238, 252, 0.5);
+}
+
+/* ===================== 归档入口 ===================== */
+.arch-archive-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: flex-start;
+  margin-top: 20px;
+  padding: 8px 13px;
+  border: 2px dashed rgba(167, 139, 250, 0.45);
+  background: rgba(10, 19, 34, 0.6);
+  color: rgba(232, 238, 252, 0.72);
+  font-family: var(--font-inter), sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    color 0.18s ease-out,
+    border-color 0.18s ease-out,
+    background 0.18s ease-out;
+}
+
+.arch-archive-chip:hover {
+  color: #fff;
+  border-color: rgba(167, 139, 250, 0.95);
+  background: rgba(167, 139, 250, 0.16);
+}
+
+.arch-archive-chip b {
+  color: #ffd166;
+  font-weight: 700;
+}
+
+.chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a78bfa;
+  box-shadow: 0 0 8px rgba(167, 139, 250, 0.6);
+}
+
+.chip-arrow {
+  margin-left: 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ===================== 归档视图 ===================== */
+.arch-archive {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.archive-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+.archive-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid rgba(232, 238, 252, 0.28);
+  background: #0a1322;
+  color: rgba(232, 238, 252, 0.9);
+  font-family: var(--font-inter), sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease-out,
+    color 0.18s ease-out;
+}
+
+.archive-back:hover {
+  border-color: #8ef0c0;
+  color: #8ef0c0;
+}
+
+.archive-titles h3 {
+  font-family: var(--font-space), sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  letter-spacing: -0.01em;
+  color: var(--color-brand-gold);
+}
+
+.archive-titles p {
+  margin-top: 2px;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(180, 150, 255, 0.7);
+}
+
+.archive-field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+}
+
+.archive-float {
+  position: absolute;
+  width: clamp(252px, 21vw, 300px);
+  animation: floatFree var(--dur, 8s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+@keyframes floatFree {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  25% {
+    transform: translate3d(10px, -14px, 0) rotate(calc(var(--rot, 0deg) + 1.2deg));
+  }
+  50% {
+    transform: translate3d(-12px, -6px, 0) rotate(calc(var(--rot, 0deg) - 1.2deg));
+  }
+  75% {
+    transform: translate3d(6px, 10px, 0) rotate(calc(var(--rot, 0deg) + 0.6deg));
+  }
 }
 
 /* ===================== 中等宽度：缩一档 ===================== */
@@ -741,10 +1020,46 @@ onBeforeUnmount(() => {
   }
 
   /* 手机端取消错落位移（竖排时间线要齐平） */
+  .arch-col,
   .arch-tree > .arch-cell:nth-child(1),
   .arch-tree > .arch-cell:nth-child(2),
   .arch-branch-list > .arch-cell:nth-child(n) {
     translate: none;
+  }
+
+  .arch-col {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .arch-archive-chip {
+    margin-top: 12px;
+  }
+
+  .arch-archive {
+    overflow-y: auto;
+  }
+
+  .archive-head {
+    gap: 10px;
+    padding-top: 2px;
+  }
+
+  .archive-field {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+    padding-bottom: 14px;
+    /* 右侧给固定页指示器让位 */
+    padding-right: 12px;
+  }
+
+  .archive-float {
+    position: static;
+    width: 100%;
+    /* 竖排时不倾斜，否则会压到右侧页指示器 */
+    --rot: 0deg !important;
   }
 
   /* 每个节点指向导轨的横肢 */
