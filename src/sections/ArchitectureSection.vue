@@ -8,8 +8,8 @@
 
     <div ref="contentRef" class="arch-content relative z-10 flex h-full flex-col">
       <!-- 悬停时在右下角浮起的半透明大图标 -->
-      <div class="arch-icon-ghost" :class="{ 'is-on': !!ghostIcon }" aria-hidden="true">
-        <img v-if="ghostIcon" :src="ghostIcon" alt="" />
+      <div class="arch-icon-ghost" :class="{ 'is-on': ghostOn }" aria-hidden="true">
+        <img v-if="ghostSrc" :src="ghostSrc" alt="" />
       </div>
 
       <!-- 头部 -->
@@ -198,26 +198,38 @@
       <!-- 已归档 / 不可访问：浮现出来，卡片全部游离 -->
       <div v-if="view === 'archive'" class="arch-archive">
         <header class="archive-head">
-          <button type="button" class="archive-back" @click="closeArchive">
-            <span>←</span>
-            返回架构图
-          </button>
           <div class="archive-titles">
             <h3>已归档 / 不可访问</h3>
             <p>停止对外开放的服务器 · 仅作留存</p>
           </div>
         </header>
 
+        <!-- 返回键和「查看」入口放在同一个位置 -->
+        <button
+          type="button"
+          class="archive-back"
+          :style="{ left: `${backPos.left}px`, top: `${backPos.top}px` }"
+          @click="closeArchive"
+        >
+          <span>←</span>
+          返回架构图
+        </button>
+
         <div class="archive-field">
           <div
             v-for="(item, i) in archivedServers"
             :key="item.id"
-            class="archive-float"
-            :style="archiveStyle(i)"
-            @mouseenter="setGhost(item.icon)"
-            @mouseleave="setGhost('')"
+            class="archive-slot"
+            :style="slotStyle(i)"
           >
-            <ArchNode v-bind="item" class="arch-node archive-node" />
+            <div
+              class="archive-float"
+              :style="floatStyle(i)"
+              @mouseenter="setGhost(item.icon)"
+              @mouseleave="setGhost('')"
+            >
+              <ArchNode v-bind="item" class="arch-node archive-node" />
+            </div>
           </div>
         </div>
       </div>
@@ -311,10 +323,17 @@ const contentRef = ref<HTMLElement | null>(null)
 const treeRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
 const ghostSvgRef = ref<SVGSVGElement | null>(null)
-const ghostIcon = ref('')
+const ghostSrc = ref('')
+const ghostOn = ref(false)
 
+/** 图标源常驻，只切显隐 —— 这样移出卡片时也有淡出动画 */
 function setGhost(src?: string) {
-  ghostIcon.value = src || ''
+  if (src) {
+    ghostSrc.value = src
+    ghostOn.value = true
+  } else {
+    ghostOn.value = false
+  }
 }
 const wires = ref<Wire[]>([])
 const labels = ref<WireLabel[]>([])
@@ -622,21 +641,41 @@ function stopGhostLoop() {
   }
 }
 
-/** 每张归档卡片的落点（百分比）+ 初始倾角，读起来是「散落」而不是排队 */
-const ARCHIVE_POS = [
-  { left: 1, top: 3, rot: -3.5 },
-  { left: 35, top: 0, rot: 2.5 },
-  { left: 69, top: 7, rot: -2 },
-  { left: 11, top: 50, rot: 3.5 },
-  { left: 46, top: 55, rot: -4 },
-]
+const backPos = ref({ left: 0, top: 0 })
 
-function archiveStyle(i: number): Record<string, string> {
-  const p = ARCHIVE_POS[i % ARCHIVE_POS.length] ?? { left: 0, top: 0, rot: 0 }
+/** 返回键钉在「查看入口」原来的位置上，进出不会跳 */
+function positionBack() {
+  const content = contentRef.value
+  if (!content) return
+  const chip = content.querySelector<HTMLElement>('.arch-archive-chip')
+  if (!chip) return
+  const c = content.getBoundingClientRect()
+  const r = chip.getBoundingClientRect()
+  backPos.value = { left: Math.round(r.left - c.left), top: Math.round(r.top - c.top) }
+}
+
+/**
+ * 归档卡片均匀排布在主城服四周：按数量等分极角，
+ * 以后再加服务器也是自动均分，不会有的近有的远。
+ */
+function slotStyle(i: number): Record<string, string> {
+  const n = archivedServers.length || 1
+  // 起始角让首张卡从「正上方偏半格」开始：底部正中也会有一张，
+  // 同时避开右下角「查看入口 / 返回」所在的位置
+  const theta = ((-90 + 180 / n + (360 / n) * i) * Math.PI) / 180
+  const rx = 30
+  const ry = 29
   return {
-    left: `${p.left}%`,
-    top: `${p.top}%`,
-    '--rot': `${p.rot}deg`,
+    left: `${(50 + rx * Math.cos(theta)).toFixed(2)}%`,
+    top: `${(50 + ry * Math.sin(theta)).toFixed(2)}%`,
+  }
+}
+
+const TILTS = [-3.5, 2.5, -2, 3.5, -4, 1.8, -2.6]
+
+function floatStyle(i: number): Record<string, string> {
+  return {
+    '--rot': `${TILTS[i % TILTS.length] ?? 0}deg`,
     '--dur': `${7.4 + (i % 3) * 1.4}s`,
     '--delay': `${-i * 1.9}s`,
     '--in-delay': `${i * 90}ms`,
@@ -650,8 +689,10 @@ function openArchive() {
   stopWireLoop()
   stopGhostLoop()
   nextTick(() => {
+    positionBack()
     renderGhost(true)
     setTimeout(() => {
+      positionBack()
       renderGhost(true)
       startGhostLoop()
     }, 70)
@@ -670,7 +711,9 @@ function closeArchive() {
 }
 
 function onGhostResize() {
-  if (view.value === 'archive') renderGhost(true)
+  if (view.value !== 'archive') return
+  positionBack()
+  renderGhost(true)
 }
 
 /* ============================ 生命周期 ============================ */
@@ -961,7 +1004,7 @@ onBeforeUnmount(() => {
 .arch-col.is-entry > .arch-cell.is-mystery {
   position: absolute;
   left: 0;
-  top: calc(100% + 20px);
+  top: calc(100% + 58px);
   width: 100%;
 }
 .arch-col.is-hub {
@@ -1011,17 +1054,17 @@ onBeforeUnmount(() => {
 /* ===================== 悬停：右下角半透明大图标 ===================== */
 .arch-icon-ghost {
   position: absolute;
-  right: 2.5%;
-  bottom: 4%;
+  right: -9%;
+  bottom: -14%;
   z-index: 0;
-  width: clamp(230px, 27vw, 400px);
+  width: clamp(360px, 44vw, 700px);
   aspect-ratio: 1;
   pointer-events: none;
   opacity: 0;
-  transform: translate3d(22px, 28px, 0) scale(0.94);
+  transform: translate3d(48px, 56px, 0) scale(0.9);
   transition:
-    opacity 0.55s ease-out,
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.5s ease-out,
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .arch-icon-ghost.is-on {
@@ -1033,7 +1076,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: 0.19;
+  opacity: 0.23;
   filter: saturate(0.85) blur(0.6px);
 }
 
@@ -1065,6 +1108,8 @@ onBeforeUnmount(() => {
 
 .arch-tree.is-dimmed .arch-cell.is-anchor {
   z-index: 3;
+  opacity: 0.55;
+  filter: none;
 }
 
 .arch-tree .arch-cell,
@@ -1173,6 +1218,8 @@ onBeforeUnmount(() => {
 }
 
 .archive-back {
+  position: absolute;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1217,8 +1264,13 @@ onBeforeUnmount(() => {
   margin-top: 12px;
 }
 
-.archive-float {
+.archive-slot {
   position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.archive-float {
+  position: relative;
   width: clamp(252px, 21vw, 300px);
   /* 浮现：opacity / translate / scale / blur 各自独立，不与漂浮的 transform 打架 */
   opacity: 0;
@@ -1343,18 +1395,30 @@ onBeforeUnmount(() => {
   .archive-field {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     margin-top: 14px;
     padding-bottom: 14px;
     /* 右侧给固定页指示器让位 */
     padding-right: 12px;
   }
 
+  .archive-slot {
+    position: static;
+    width: 100%;
+    transform: none;
+  }
+
   .archive-float {
     position: static;
     width: 100%;
-    /* 竖排时不倾斜，否则会压到右侧页指示器 */
+    /* 竖排时不倾斜、不漂浮，否则会互相压住 */
     --rot: 0deg !important;
+    animation: emergeIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--in-delay, 0s) forwards;
+  }
+
+  .archive-back {
+    position: static;
+    margin-bottom: 12px;
   }
 
   /* 手机端神秘服务器回到文档流，竖排时间线才连续 */
@@ -1370,7 +1434,8 @@ onBeforeUnmount(() => {
   }
 
   .arch-archive {
-    padding: 66px 10px 0 16px;
+    /* 右侧留够，别和固定的页指示器叠上 */
+    padding: 66px 22px 0 16px;
   }
 
   /* 每个节点指向导轨的横肢 */
