@@ -258,6 +258,7 @@
         </div>
 
         <aside class="detail-panel" :class="{ 'is-open': detailLanded }">
+          <div class="dp-sheet">
           <header class="dp-head">
             <div class="dp-icon-box">
               <img v-if="detail.icon" :src="detail.icon" alt="" />
@@ -275,35 +276,40 @@
             <button type="button" class="dp-close" aria-label="关闭" @click="closeDetail">✕</button>
           </header>
 
-          <dl class="dp-meta">
-            <div>
-              <dt>版本</dt>
-              <dd>{{ detailInfo.version }}</dd>
-            </div>
-            <div>
-              <dt>端口</dt>
-              <dd>{{ detail.port }}</dd>
-            </div>
-            <div>
-              <dt>地址</dt>
-              <dd class="dp-addr">mc.redstarmc.top:{{ detail.port }}</dd>
-            </div>
-          </dl>
+          <div class="dp-cols">
+            <div class="dp-main">
+              <section class="dp-body">
+                <h4>玩法介绍</h4>
+                <p>{{ detailInfo.intro }}</p>
+              </section>
 
-          <section class="dp-body">
-            <h4>玩法介绍</h4>
-            <p>{{ detailInfo.intro }}</p>
-          </section>
+              <ul class="dp-tags">
+                <li v-for="t in detailInfo.tags" :key="t">{{ t }}</li>
+              </ul>
+            </div>
 
-          <ul class="dp-tags">
-            <li v-for="t in detailInfo.tags" :key="t">{{ t }}</li>
-          </ul>
+            <dl class="dp-meta">
+              <div>
+                <dt>版本</dt>
+                <dd>{{ detailInfo.version }}</dd>
+              </div>
+              <div>
+                <dt>端口</dt>
+                <dd>{{ detail.port }}</dd>
+              </div>
+              <div>
+                <dt>地址</dt>
+                <dd class="dp-addr">mc.redstarmc.top:{{ detail.port }}</dd>
+              </div>
+            </dl>
+          </div>
 
           <footer class="dp-foot">
             <span class="dp-key">ESC</span>
             <span class="dp-foot-desktop">返回架构图</span>
             <span class="dp-foot-mobile">点击上方空白处返回</span>
           </footer>
+          </div>
         </aside>
       </div>
 
@@ -1716,7 +1722,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(4, 6, 12, 0.74);
+  background: rgba(4, 6, 12, 0.55);
   animation: detailScrim 0.26s ease-out both;
 }
 
@@ -1734,7 +1740,7 @@ onBeforeUnmount(() => {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 2;
+  z-index: 4;
   will-change: transform;
   transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1755,27 +1761,27 @@ onBeforeUnmount(() => {
   display: none;
 }
 
-/* 右侧黑底详情面板 */
+/* 满屏黑底详情面板 */
 .detail-panel {
   position: fixed;
-  right: 0;
-  top: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(16px, 1.8vw, 26px);
-  width: clamp(320px, 36vw, 520px);
-  padding: clamp(24px, 3vw, 44px) clamp(22px, 2.6vw, 40px) clamp(20px, 2.4vw, 32px);
-  background: #05070c;
-  border-left: 2px solid rgba(232, 238, 252, 0.18);
-  box-shadow: -40px 0 80px -30px rgba(0, 0, 0, 0.95);
+  background: transparent;
   overflow-y: auto;
-  transform: translateX(100%);
+  /* 羽化：中心纯黑，向四周渐隐到透明，没有一条硬边 */
+  --feather: radial-gradient(
+    132% 132% at 50% 46%,
+    #05070c 0%,
+    #05070c 74%,
+    rgba(5, 7, 12, 0.94) 86%,
+    rgba(5, 7, 12, 0.62) 95%,
+    rgba(5, 7, 12, 0.18) 100%
+  );
+  transform: translateY(18px);
   opacity: 0;
   transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
-    opacity 0.34s ease-out 0.14s;
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+    opacity 0.4s ease-out 0.1s;
 }
 
 .detail-panel.is-open {
@@ -1783,10 +1789,43 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 
+.detail-panel::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--feather);
+  pointer-events: none;
+}
+
+.dp-sheet {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2vw, 30px);
+  min-height: 100%;
+  padding: clamp(230px, 27vh, 300px) max(20px, 4.5vw) clamp(26px, 4vh, 44px);
+}
+
 .dp-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: clamp(12px, 1.2vw, 18px);
+  position: relative;
+  padding-bottom: clamp(14px, 1.6vw, 22px);
+  border-bottom: 0;
+}
+
+.dp-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(232, 238, 252, 0.2), rgba(232, 238, 252, 0));
 }
 
 .dp-icon-box {
@@ -1819,9 +1858,9 @@ onBeforeUnmount(() => {
 
 .dp-title h3 {
   font-family: var(--font-noto), sans-serif;
-  font-weight: 800;
-  font-size: clamp(1.15rem, 1.7vw, 1.5rem);
-  line-height: 1.15;
+  font-weight: 900;
+  font-size: clamp(26px, 2.9vw, 44px);
+  line-height: 1.1;
   color: #fff;
 }
 
@@ -1856,6 +1895,7 @@ onBeforeUnmount(() => {
 }
 
 .dp-close {
+  align-self: flex-start;
   width: 34px;
   height: 34px;
   flex-shrink: 0;
@@ -1877,21 +1917,29 @@ onBeforeUnmount(() => {
   background: rgba(255, 107, 107, 0.08);
 }
 
+.dp-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(268px, 340px);
+  align-items: start;
+  gap: clamp(28px, 4vw, 64px);
+  margin-block: auto;
+}
+
+.dp-main {
+  min-width: 0;
+}
+
 .dp-meta {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   background: rgba(232, 238, 252, 0.14);
   border: 1px solid rgba(232, 238, 252, 0.14);
 }
 
 .dp-meta > div {
-  padding: 12px 14px;
+  padding: 14px 18px 16px;
   background: #080b12;
-}
-
-.dp-meta > div:last-child {
-  grid-column: 1 / -1;
 }
 
 .dp-meta dt {
@@ -1925,17 +1973,19 @@ onBeforeUnmount(() => {
 }
 
 .dp-body p {
-  margin-top: 12px;
+  margin-top: 14px;
+  max-width: 74ch;
   font-family: var(--font-noto), sans-serif;
-  font-size: 13.5px;
-  line-height: 1.85;
-  color: rgba(232, 238, 252, 0.78);
+  font-size: clamp(15px, 1.15vw, 17.5px);
+  line-height: 2;
+  color: rgba(232, 238, 252, 0.8);
 }
 
 .dp-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: clamp(16px, 2vh, 24px);
   list-style: none;
 }
 
@@ -1974,8 +2024,8 @@ onBeforeUnmount(() => {
 
 /* 详情态：其它卡片压暗、连线退后 */
 .arch-tree.is-muted .arch-cell {
-  opacity: 0.14;
-  filter: grayscale(0.5) brightness(0.65);
+  opacity: 0.2;
+  filter: grayscale(0.75) brightness(0.7) blur(1.4px);
 }
 
 .arch-tree.is-muted .arch-wires {
@@ -1996,17 +2046,18 @@ onBeforeUnmount(() => {
     display: inline;
   }
 
-  .detail-panel {
-    width: 100%;
-    top: auto;
-    height: 66vh;
-    border-left: 0;
-    border-top: 2px solid rgba(232, 238, 252, 0.2);
-    transform: translateY(100%);
+  .dp-sheet {
+    gap: 16px;
+    padding: 92px 20px 24px;
   }
 
-  .detail-panel.is-open {
-    transform: none;
+  .dp-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .dp-title h3 {
+    font-size: 24px;
   }
 }
 </style>
