@@ -129,7 +129,7 @@
 
       <div
           class="relative flex items-center justify-center carousel-stage"
-          style="perspective: 1200px; width: 100%; height: clamp(120px, 15vh, 180px);"
+          style="perspective: 1200px; width: 100%; height: clamp(150px, 20vh, 230px);"
       >
         <button
             class="absolute z-30 flex items-center justify-center rounded-full text-white transition hover:bg-white/30 active:scale-90"
@@ -353,9 +353,9 @@ function getCardStyle(listIdx: number): Record<string, string> {
 
   const zIndex = 10 - abs
   const opacity = 1 - abs * 0.15
-  const rotateY = offset * -8
-  const translateX = offset * (isCenter ? 0 : 55 + abs * 15)
-  const translateZ = isCenter ? 0 : -abs * 40
+  const rotateY = offset * -14
+  const translateX = isCenter ? '0px' : `calc(${offset} * clamp(90px, 12vw, 165px))`
+  const translateZ = isCenter ? '0px' : `-${abs * 50}px`
   const brightness = 1 - abs * 0.08
 
   const width = isCenter ? 'clamp(180px, 22vw, 280px)' : 'clamp(115px, 14.5vw, 180px)'
@@ -368,7 +368,7 @@ function getCardStyle(listIdx: number): Record<string, string> {
   return {
     left: '50%',
     top: '50%',
-    transform: `translateX(-50%) translateY(-50%) translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg)`,
+    transform: `translateX(-50%) translateY(-50%) translateX(${translateX}) translateZ(${translateZ}) rotateY(${rotateY}deg)`,
     width,
     height,
     zIndex: String(zIndex),
