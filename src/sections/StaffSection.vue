@@ -8,13 +8,18 @@
         class="pointer-events-none absolute inset-0"
         :style="{ borderRadius: 'clamp(20px, 4.1vw, 59px)' }"
     >
-      <!-- 背景图：双层交叉淡化（新图淡入叠加，旧图被盖住） -->
+      <!-- 背景图：双层交叉淡化（新图淡入、旧图淡出） -->
       <img
-          :key="'bg-' + activeBg"
-          :src="activeBg"
+          :src="bgLayerA.src"
           alt=""
-          class="staff-bg-layer h-full w-full object-cover"
-          :style="{ filter: 'blur(14px)', transform: 'scale(1.3)' }"
+          class="staff-bg-layer"
+          :class="{ 'is-on': bgLayerA.on }"
+      />
+      <img
+          :src="bgLayerB.src"
+          alt=""
+          class="staff-bg-layer"
+          :class="{ 'is-on': bgLayerB.on }"
       />
       <div class="absolute inset-0" style="background: rgba(20, 12, 30, 0.35);"></div>
       <!-- 白色羽化边：沿着圆角向外渐变到白色（模拟原版柔和边缘） -->
@@ -128,45 +133,47 @@
       </div>
 
       <div
-          class="relative flex items-center justify-center carousel-stage"
-          style="perspective: 1200px; width: 100%; height: clamp(150px, 20vh, 230px);"
+          class="carousel-stage"
+          :style="{ perspective: '1200px', width: '100%', height: stageHeight + 'px' }"
       >
-        <button
-            class="absolute z-30 flex items-center justify-center rounded-full text-white transition hover:bg-white/30 active:scale-90"
-            style="left: 0; width: clamp(32px, 3vw, 40px); height: clamp(32px, 3vw, 40px); font-size: clamp(1.2rem, 1.6vw, 1.6rem); background: rgba(255,255,255,0.14); backdrop-filter: blur(4px);"
-            @click="rotateCarousel(-1)"
-        >
-          ‹
-        </button>
-
-        <!-- 稳定 key = originalIdx，元素复用，transform 变化才触发过渡 -->
-        <div
-            v-for="(img, i) in visibleImages"
-            :key="img.originalIdx"
-            class="carousel-card absolute overflow-hidden cursor-pointer"
-            :class="i === 2 ? 'rounded-xl' : 'rounded-lg'"
-            :style="getCardStyle(i)"
-            @click="i === 2 ? openImageDetail(img) : selectCard(i)"
-        >
-          <img :src="img.src" :alt="img.label" class="h-full w-full object-cover" />
-          <!-- 标题 + 日期叠加在图片底部 -->
+        <!-- 3D 转盘环：整环旋转，卡片各自绕 Y 轴排布（backface 隐藏避免镜像） -->
+        <div class="carousel-ring" :style="{ transform: ringTransform }">
           <div
-              class="absolute inset-x-0 bottom-0 flex items-end justify-between"
-              style="padding: 6px 10px 5px; min-height: 30px; background: linear-gradient(0deg, rgba(0,0,0,0.78) 0%, transparent 100%);"
+              v-for="(img, i) in carouselImages"
+              :key="i"
+              class="carousel-card"
+              :class="{ 'is-active': i === activeIndex }"
+              :style="ringCardStyle(i)"
+              @click="i === activeIndex ? openImageDetail(img) : selectCard(i)"
           >
-            <span class="font-outfit font-medium text-white truncate" style="font-size: clamp(0.55rem, 0.75vw, 0.72rem); letter-spacing: 0.05em;">
-              {{ img.title }}
-            </span>
-            <span class="font-jetbrains text-white/70 shrink-0" style="font-size: clamp(0.45rem, 0.6vw, 0.6rem); margin-left: 4px;">
-              {{ img.date }}
-            </span>
+            <img :src="img.src" :alt="img.title" class="h-full w-full object-cover" />
+            <!-- 标题 + 日期叠加在图片底部 -->
+            <div
+                class="absolute inset-x-0 bottom-0 flex items-end justify-between"
+                style="padding: 6px 10px 5px; min-height: 30px; background: linear-gradient(0deg, rgba(0,0,0,0.78) 0%, transparent 100%);"
+            >
+              <span class="font-outfit font-medium text-white truncate" style="font-size: clamp(0.55rem, 0.75vw, 0.72rem); letter-spacing: 0.05em;">
+                {{ img.title }}
+              </span>
+              <span class="font-jetbrains text-white/70 shrink-0" style="font-size: clamp(0.45rem, 0.6vw, 0.6rem); margin-left: 4px;">
+                {{ img.date }}
+              </span>
+            </div>
           </div>
         </div>
 
         <button
-            class="absolute z-30 flex items-center justify-center rounded-full text-white transition hover:bg-white/30 active:scale-90"
-            style="right: 0; width: clamp(32px, 3vw, 40px); height: clamp(32px, 3vw, 40px); font-size: clamp(1.2rem, 1.6vw, 1.6rem); background: rgba(255,255,255,0.14); backdrop-filter: blur(4px);"
-            @click="rotateCarousel(1)"
+            class="carousel-arrow absolute z-30 flex items-center justify-center rounded-full text-white transition hover:bg-white/30 active:scale-90"
+            style="left: 0; top: 50%; transform: translateY(-50%); width: clamp(32px, 3vw, 40px); height: clamp(32px, 3vw, 40px); font-size: clamp(1.2rem, 1.6vw, 1.6rem); background: rgba(255,255,255,0.14); backdrop-filter: blur(4px);"
+            @click="rotate(-1)"
+        >
+          ‹
+        </button>
+
+        <button
+            class="carousel-arrow absolute z-30 flex items-center justify-center rounded-full text-white transition hover:bg-white/30 active:scale-90"
+            style="right: 0; top: 50%; transform: translateY(-50%); width: clamp(32px, 3vw, 40px); height: clamp(32px, 3vw, 40px); font-size: clamp(1.2rem, 1.6vw, 1.6rem); background: rgba(255,255,255,0.14); backdrop-filter: blur(4px);"
+            @click="rotate(1)"
         >
           ›
         </button>
@@ -266,7 +273,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import ScrollIndicator from '../components/ScrollIndicator.vue'
 
 defineProps<{ currentIndex: number }>()
@@ -308,7 +315,7 @@ const AUTOPLAY_INTERVAL = 5000 // 5s 自动切换
 function startAutoPlay() {
   stopAutoPlay()
   autoTimer = setInterval(() => {
-    rotateCarousel(1)
+    rotate(1)
   }, AUTOPLAY_INTERVAL)
 }
 
@@ -324,73 +331,104 @@ function resetAutoPlay() {
   startAutoPlay()
 }
 
-onMounted(startAutoPlay)
-onUnmounted(stopAutoPlay)
-
-// ===== 转盘逻辑（稳定 key + 3D 动效） =====
+// ===== 3D 转盘（真正的环形轮盘）+ 背景双层交叉淡化 =====
+// centerIndex 是「连续」旋转索引，可越界，用于最短路径旋转与整环 rotateY 动画
 const centerIndex = ref(0)
 
-const visibleImages = computed(() => {
+// 正面朝向观众的卡片下标（0..n-1）
+const activeIndex = computed(() => {
   const n = carouselImages.length
-  const result: Array<CarouselImage & { listIdx: number; originalIdx: number }> = []
-  for (let offset = -2; offset <= 2; offset++) {
-    const idx = (((centerIndex.value + offset) % n) + n) % n
-    const item = carouselImages[idx]!
-    result.push({ ...item, listIdx: offset + 2, originalIdx: idx })
-  }
-  return result
+  return ((centerIndex.value % n) + n) % n
 })
 
-const activeBg = computed(() => {
-  const img = carouselImages[centerIndex.value] ?? carouselImages[0]
-  return img!.src
+// 环形几何：n 张卡等距绕 Y 轴排布，整环旋转
+const angle = computed(() => 360 / carouselImages.length) // 每张卡 36°
+const viewW = ref(typeof window !== 'undefined' ? window.innerWidth : 1440)
+
+function syncViewW() {
+  viewW.value = window.innerWidth
+}
+
+const cardW = computed(() => {
+  const w = viewW.value
+  if (w <= 767) return 150
+  if (w <= 1180) return 172
+  return 200
+})
+const cardH = computed(() => Math.round(cardW.value * 0.75)) // 4:3
+
+// 半径：相邻卡之间留 gap 间隙（正切半角公式，保证卡片彼此不重叠）
+const radius = computed(() => {
+  const gap = 22
+  const half = cardW.value / 2
+  return Math.round((half + gap) / Math.tan((angle.value / 2) * (Math.PI / 180)))
 })
 
-function getCardStyle(listIdx: number): Record<string, string> {
-  const offset = listIdx - 2
-  const abs = Math.abs(offset)
-  const isCenter = offset === 0
+// 舞台高度：正面卡片经 perspective 放大后的投影高度 + 上下留白
+const stageHeight = computed(() => {
+  const scale = 1200 / (1200 - radius.value)
+  return Math.round(cardH.value * scale + 64)
+})
 
-  const zIndex = 10 - abs
-  const opacity = 1 - abs * 0.15
-  const rotateY = offset * -14
-  const translateX = isCenter ? '0px' : `calc(${offset} * clamp(90px, 12vw, 165px))`
-  const translateZ = isCenter ? '0px' : `-${abs * 50}px`
-  const brightness = 1 - abs * 0.08
+const ringTransform = computed(() => `rotateY(${-centerIndex.value * angle.value}deg)`)
 
-  const width = isCenter ? 'clamp(180px, 22vw, 280px)' : 'clamp(115px, 14.5vw, 180px)'
-  const height = isCenter ? 'clamp(135px, 16.5vw, 210px)' : 'clamp(86px, 10.9vw, 135px)'
-
-  const shadow = isCenter
-      ? '0 0 20px rgba(244,114,182,0.55), 0 0 40px rgba(244,114,182,0.25)'
-      : '0 4px 12px rgba(0,0,0,0.35)'
-
+function ringCardStyle(i: number): Record<string, string> {
   return {
-    left: '50%',
-    top: '50%',
-    transform: `translateX(-50%) translateY(-50%) translateX(${translateX}) translateZ(${translateZ}) rotateY(${rotateY}deg)`,
-    width,
-    height,
-    zIndex: String(zIndex),
-    opacity: String(opacity),
-    filter: `brightness(${brightness})`,
-    boxShadow: shadow,
-    border: isCenter ? '2px solid rgba(244,114,182,0.85)' : '1px solid rgba(255,255,255,0.15)',
-    background: 'rgba(40, 24, 56, 0.85)',
+    width: `${cardW.value}px`,
+    height: `${cardH.value}px`,
+    marginLeft: `${-cardW.value / 2}px`,
+    marginTop: `${-cardH.value / 2}px`,
+    transform: `rotateY(${i * angle.value}deg) translateZ(${radius.value}px)`,
   }
 }
 
-function rotateCarousel(dir: number) {
-  const n = carouselImages.length
-  centerIndex.value = (((centerIndex.value + dir) % n) + n) % n
+function rotate(dir: number) {
+  centerIndex.value += dir
   resetAutoPlay()
 }
 
-function selectCard(listIdx: number) {
-  const offset = listIdx - 2
+// 点击侧卡：最短路径旋转到正面
+function selectCard(i: number) {
   const n = carouselImages.length
-  centerIndex.value = (((centerIndex.value + offset) % n) + n) % n
+  let delta = ((i - centerIndex.value) % n + n) % n
+  if (delta > n / 2) delta -= n
+  centerIndex.value += delta
+  resetAutoPlay()
 }
+
+// 背景：两张 layer 交叉淡化（新图淡入、旧图淡出），避免 10 张全屏模糊层拖累性能
+const bgLayerA = reactive<{ src: string; on: boolean }>({ src: carouselImages[0]!.src, on: true })
+const bgLayerB = reactive<{ src: string; on: boolean }>({ src: carouselImages[0]!.src, on: false })
+let showA = true
+
+function crossfadeTo(src: string) {
+  if (!src) return
+  if (showA) {
+    bgLayerB.src = src
+    bgLayerB.on = true
+    bgLayerA.on = false
+  } else {
+    bgLayerA.src = src
+    bgLayerA.on = true
+    bgLayerB.on = false
+  }
+  showA = !showA
+}
+
+watch(activeIndex, (idx) => {
+  const img = carouselImages[idx]
+  if (img) crossfadeTo(img.src)
+})
+
+onMounted(() => {
+  syncViewW()
+  window.addEventListener('resize', syncViewW)
+  startAutoPlay()
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', syncViewW)
+  stopAutoPlay()
+})
 
 // ===== 模态窗口 + 真 FLIP 飞行动效 =====
 const modalOpen = ref(false)
@@ -475,22 +513,53 @@ function closeModal() {
 </script>
 
 <style scoped>
-/* 转盘卡片：稳定 key 复用元素，transform 变化触发过渡 */
-.carousel-card {
-  transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+/* 3D 转盘：整环旋转过渡 */
+.carousel-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
-/* 背景图淡入（交叉淡化：新图淡入盖住旧图） */
-@keyframes bgFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* 转盘卡片：位置由 rotateY+translateZ 决定，只过渡配色与阴影 */
+.carousel-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  cursor: pointer;
+  border-radius: 12px;
+  background: rgba(40, 24, 56, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
+.carousel-card.is-active {
+  border: 2px solid rgba(244, 114, 182, 0.85);
+  box-shadow: 0 0 20px rgba(244, 114, 182, 0.55), 0 0 40px rgba(244, 114, 182, 0.25);
+}
+
+/* 背景双层交叉淡化 */
 .staff-bg-layer {
-  animation: bgFadeIn 0.9s ease-out both;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(14px);
+  transform: scale(1.3);
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+  will-change: opacity;
+}
+.staff-bg-layer.is-on {
+  opacity: 1;
 }
 
 /* 滚动标弹跳（与第一页一致） */
@@ -591,10 +660,6 @@ function closeModal() {
     padding-bottom: 0;
   }
 
-  .carousel-stage {
-    height: 142px !important;
-  }
-
   .staff-scroll-indicator {
     position: static !important;
     transform: none !important;
@@ -625,15 +690,6 @@ function closeModal() {
 
   .member-card span {
     font-size: 11px !important;
-  }
-
-  .carousel-stage {
-    height: 120px !important;
-  }
-
-  .carousel-card {
-    height: 118px !important;
-    width: 158px !important;
   }
 
   .staff-carousel {
