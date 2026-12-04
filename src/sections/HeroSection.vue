@@ -286,45 +286,62 @@ const tags = ref([
 
 
 /* ===== 新增：滑出 / 滑入动画 ===== */
+/* 离场：先朝相反方向蓄力（反冲），再向两侧拉出 */
 @keyframes slideOutRight {
-  from {
+  0% {
     opacity: 1;
     transform: translateX(0);
   }
-  to {
+  18% {
+    opacity: 1;
+    transform: translateX(-42px);
+  }
+  100% {
     opacity: 0;
-    transform: translateX(120px);
+    transform: translateX(300px);
   }
 }
 
 @keyframes slideInRight {
-  from {
+  0% {
     opacity: 0;
-    transform: translateX(120px);
+    transform: translateX(300px);
   }
-  to {
+  74% {
+    opacity: 1;
+    transform: translateX(-12px);
+  }
+  100% {
     opacity: 1;
     transform: translateX(0);
   }
 }
 
 @keyframes slideOutLeft {
-  from {
+  0% {
     opacity: 1;
     transform: translateX(0);
   }
-  to {
+  18% {
+    opacity: 1;
+    transform: translateX(42px);
+  }
+  100% {
     opacity: 0;
-    transform: translateX(-120px);
+    transform: translateX(-300px);
   }
 }
 
 @keyframes slideInLeft {
-  from {
+  0% {
     opacity: 0;
-    transform: translateX(-120px);
+    transform: translateX(-300px);
   }
-  to {
+  74% {
+    opacity: 1;
+    transform: translateX(12px);
+  }
+  100% {
     opacity: 1;
     transform: translateX(0);
   }
@@ -389,26 +406,26 @@ const tags = ref([
   animation: bounceLoop 1.5s ease-in-out infinite;
 }
 
-/* 滑出 */
+/* 滑出：带反冲 */
 .animate-slide-out-right {
-  animation: slideOutRight 0.5s ease-in forwards;
+  animation: slideOutRight 0.64s cubic-bezier(0.4, 0, 0.6, 1) forwards;
 }
 
 .animate-slide-out-left {
-  animation: slideOutLeft 0.5s ease-in forwards;
+  animation: slideOutLeft 0.64s cubic-bezier(0.4, 0, 0.6, 1) forwards;
 }
 
 .animate-tag-fade-out {
   animation: tagFadeOut 0.4s ease-in forwards;
 }
 
-/* 滑入 */
+/* 滑入：从两侧回来，尾部轻微回弹 */
 .animate-slide-in-right {
-  animation: slideInRight 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: slideInRight 0.74s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-slide-in-left {
-  animation: slideInLeft 0.8s ease-out forwards;
+  animation: slideInLeft 0.74s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 
