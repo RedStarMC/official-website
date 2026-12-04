@@ -1108,7 +1108,7 @@ onBeforeUnmount(() => {
 
 .arch-tree.is-dimmed .arch-cell.is-anchor {
   z-index: 3;
-  opacity: 0.55;
+  opacity: 0.4;
   filter: none;
 }
 
@@ -1219,7 +1219,9 @@ onBeforeUnmount(() => {
 
 .archive-back {
   position: absolute;
-  z-index: 2;
+  z-index: 5;
+  /* 覆盖层整体 pointer-events:none（让底下的架构图可交互），按钮要单独捞回来 */
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
