@@ -6,9 +6,14 @@
   >
     <!-- 背景大图 -->
 
-    <div class="arch-content relative z-10 flex h-full flex-col">
+    <div ref="contentRef" class="arch-content relative z-10 flex h-full flex-col">
+      <!-- 悬停时在右下角浮起的半透明大图标 -->
+      <div class="arch-icon-ghost" :class="{ 'is-on': !!ghostIcon }" aria-hidden="true">
+        <img v-if="ghostIcon" :src="ghostIcon" alt="" />
+      </div>
+
       <!-- 头部 -->
-      <header class="arch-header">
+      <header class="arch-header" :class="{ 'is-faded': view === 'archive' }">
         <div class="arch-badge">
           <img :src="headerIcon" alt="arch" />
         </div>
@@ -26,9 +31,9 @@
 
       <!-- 树状拓扑：登录服 → 主城服 → 各子服（按玩家进服顺序） -->
       <div
-        v-show="view === 'tree'"
         ref="treeRef"
         class="arch-tree"
+        :class="{ 'is-dimmed': view === 'archive' }"
         @mousemove="onMove"
         @mouseleave="onLeave"
       >
@@ -95,7 +100,12 @@
         <!-- 01 认证入口 + 游离的神秘服务器 -->
         <div class="arch-col is-entry">
           <div class="arch-cell" data-idx="0" :style="{ '--float-delay': '0s' }">
-            <div class="arch-float" data-node="entry">
+            <div
+              class="arch-float"
+              data-node="entry"
+              @mouseenter="setGhost(entry.icon)"
+              @mouseleave="setGhost('')"
+            >
               <ArchNode v-bind="entry" tag="入口" :active="activeIndex === 0" class="arch-node is-root" />
             </div>
           </div>
@@ -113,8 +123,18 @@
 
         <!-- 02 中转主城 -->
         <div class="arch-col is-hub">
-          <div class="arch-cell" data-idx="1" :style="{ '--float-delay': '-2.2s' }">
-            <div class="arch-float" data-node="hub">
+          <div
+            class="arch-cell"
+            :class="{ 'is-anchor': view === 'archive' }"
+            data-idx="1"
+            :style="{ '--float-delay': '-2.2s' }"
+          >
+            <div
+              class="arch-float"
+              data-node="hub"
+              @mouseenter="setGhost(hub.icon)"
+              @mouseleave="setGhost('')"
+            >
               <ArchNode v-bind="hub" tag="中转" :active="activeIndex === 1" class="arch-node is-hub" />
             </div>
           </div>
@@ -131,7 +151,12 @@
               :data-idx="i + 2"
               :style="{ '--float-delay': `${-1.2 - i * 1.1}s` }"
             >
-              <div class="arch-float" data-node="child">
+              <div
+                class="arch-float"
+                data-node="child"
+                @mouseenter="setGhost(item.icon)"
+                @mouseleave="setGhost('')"
+              >
                 <ArchNode
                   v-bind="item"
                   :active="activeIndex === i + 2"
@@ -151,8 +176,27 @@
         </div>
       </div>
 
-      <!-- 已归档 / 不可访问：这里没有连线，卡片全部游离 -->
-      <div v-show="view === 'archive'" class="arch-archive">
+      <!-- 归档时从主城服引出的若隐若现的连线 -->
+      <svg
+        v-if="view === 'archive' && ghostWires.length"
+        ref="ghostSvgRef"
+        class="ghost-wires"
+        :width="ghostSize.w"
+        :height="ghostSize.h"
+        :viewBox="`0 0 ${ghostSize.w} ${ghostSize.h}`"
+        aria-hidden="true"
+      >
+        <path
+          v-for="(w, i) in ghostWires"
+          :key="`ghost-${i}`"
+          class="ghost-wire"
+          :d="w.d"
+          :style="{ animationDelay: `${w.delay}s` }"
+        />
+      </svg>
+
+      <!-- 已归档 / 不可访问：浮现出来，卡片全部游离 -->
+      <div v-if="view === 'archive'" class="arch-archive">
         <header class="archive-head">
           <button type="button" class="archive-back" @click="closeArchive">
             <span>←</span>
@@ -170,6 +214,8 @@
             :key="item.id"
             class="archive-float"
             :style="archiveStyle(i)"
+            @mouseenter="setGhost(item.icon)"
+            @mouseleave="setGhost('')"
           >
             <ArchNode v-bind="item" class="arch-node archive-node" />
           </div>
@@ -261,8 +307,15 @@ interface WireLabel {
   text: string
 }
 
+const contentRef = ref<HTMLElement | null>(null)
 const treeRef = ref<HTMLElement | null>(null)
 const svgRef = ref<SVGSVGElement | null>(null)
+const ghostSvgRef = ref<SVGSVGElement | null>(null)
+const ghostIcon = ref('')
+
+function setGhost(src?: string) {
+  ghostIcon.value = src || ''
+}
 const wires = ref<Wire[]>([])
 const labels = ref<WireLabel[]>([])
 const size = ref({ w: 0, h: 0 })
@@ -473,6 +526,102 @@ function onLeave() {
 }
 
 /* ============================ 归档视图 ============================ */
+interface GhostWire {
+  d: string
+  delay: number
+}
+
+const ghostWires = ref<GhostWire[]>([])
+const ghostSize = ref({ w: 0, h: 0 })
+
+/** 从主城服卡片边缘引一条细虚线到每张归档卡片 */
+function buildGhostWires() {
+  const content = contentRef.value
+  const tree = treeRef.value
+  if (!content || !tree) return null
+
+  const box = content.getBoundingClientRect()
+  const w = Math.round(box.width)
+  const h = Math.round(box.height)
+  if (!w || !h) return null
+
+  const hubEl = tree.querySelector<HTMLElement>('.arch-float[data-node="hub"]')
+  if (!hubEl) return null
+
+  const hr = hubEl.getBoundingClientRect()
+  const hcx = hr.left - box.left + hr.width / 2
+  const hcy = hr.top - box.top + hr.height / 2
+  const hw = hr.width / 2
+  const hh = hr.height / 2
+
+  const cards = Array.from(content.querySelectorAll<HTMLElement>('.archive-float'))
+  const wires: GhostWire[] = cards.map((el, i) => {
+    const r = el.getBoundingClientRect()
+    const cx = r.left - box.left + r.width / 2
+    const cy = r.top - box.top + r.height / 2
+
+    let dx = cx - hcx
+    let dy = cy - hcy
+    const len = Math.hypot(dx, dy) || 1
+    dx /= len
+    dy /= len
+
+    // 射线与矩形边界的交点：连线从卡片边缘出发，不压在卡片上
+    const hit = (halfW: number, halfH: number) => {
+      const tx = dx === 0 ? Number.POSITIVE_INFINITY : halfW / Math.abs(dx)
+      const ty = dy === 0 ? Number.POSITIVE_INFINITY : halfH / Math.abs(dy)
+      return Math.min(tx, ty)
+    }
+
+    const t1 = hit(hw, hh) + 5
+    const sx = hcx + dx * t1
+    const sy = hcy + dy * t1
+    const t2 = hit(r.width / 2, r.height / 2) + 5
+    const ex = cx - dx * t2
+    const ey = cy - dy * t2
+
+    const bow = (ex - sx) * 0.22
+    return {
+      delay: i * 0.6,
+      d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + bow).toFixed(1)} ${sy.toFixed(1)}, ${(ex - bow).toFixed(1)} ${ey.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+    }
+  })
+
+  return { w, h, wires }
+}
+
+function renderGhost(initial: boolean) {
+  const data = buildGhostWires()
+  if (!data) return
+  if (initial) {
+    ghostSize.value = { w: data.w, h: data.h }
+    ghostWires.value = data.wires
+    return
+  }
+  const svg = ghostSvgRef.value
+  if (!svg) return
+  svg.querySelectorAll<SVGPathElement>('.ghost-wire').forEach((p, i) => {
+    const wire = data.wires[i]
+    if (wire) p.setAttribute('d', wire.d)
+  })
+}
+
+let ghostLoop = 0
+function startGhostLoop() {
+  if (ghostLoop) return
+  const tick = () => {
+    ghostLoop = requestAnimationFrame(tick)
+    renderGhost(false)
+  }
+  ghostLoop = requestAnimationFrame(tick)
+}
+function stopGhostLoop() {
+  if (ghostLoop) {
+    cancelAnimationFrame(ghostLoop)
+    ghostLoop = 0
+  }
+}
+
 /** 每张归档卡片的落点（百分比）+ 初始倾角，读起来是「散落」而不是排队 */
 const ARCHIVE_POS = [
   { left: 1, top: 3, rot: -3.5 },
@@ -490,21 +639,38 @@ function archiveStyle(i: number): Record<string, string> {
     '--rot': `${p.rot}deg`,
     '--dur': `${7.4 + (i % 3) * 1.4}s`,
     '--delay': `${-i * 1.9}s`,
+    '--in-delay': `${i * 90}ms`,
   }
 }
 
 function openArchive() {
   view.value = 'archive'
   onLeave()
+  setGhost('')
   stopWireLoop()
+  stopGhostLoop()
+  nextTick(() => {
+    renderGhost(true)
+    setTimeout(() => {
+      renderGhost(true)
+      startGhostLoop()
+    }, 70)
+  })
 }
 
 function closeArchive() {
   view.value = 'tree'
+  setGhost('')
+  stopGhostLoop()
+  ghostWires.value = []
   nextTick(() => {
     scheduleMeasure()
     if (isDesktop.value) startWireLoop()
   })
+}
+
+function onGhostResize() {
+  if (view.value === 'archive') renderGhost(true)
 }
 
 /* ============================ 生命周期 ============================ */
@@ -525,6 +691,7 @@ onMounted(() => {
     observer.observe(treeRef.value)
   }
   window.addEventListener('resize', scheduleMeasure)
+  window.addEventListener('resize', onGhostResize)
   window.addEventListener('load', scheduleMeasure)
 
   // 字体/图片加载完成后重新量一次
@@ -539,10 +706,12 @@ onBeforeUnmount(() => {
   mediaQuery?.removeEventListener('change', onMediaChange)
   observer?.disconnect()
   window.removeEventListener('resize', scheduleMeasure)
+  window.removeEventListener('resize', onGhostResize)
   window.removeEventListener('load', scheduleMeasure)
   if (measureRaf) cancelAnimationFrame(measureRaf)
   if (moveRaf) cancelAnimationFrame(moveRaf)
   stopWireLoop()
+  stopGhostLoop()
 })
 </script>
 
@@ -571,6 +740,7 @@ onBeforeUnmount(() => {
 
 /* ===================== 头部 ===================== */
 .arch-header {
+  transition: opacity 0.4s ease-out;
   display: flex;
   align-items: center;
   gap: clamp(10px, 1vw, 16px);
@@ -782,7 +952,17 @@ onBeforeUnmount(() => {
 }
 
 .arch-col.is-entry {
+  position: relative;
   translate: 0 -16px;
+}
+
+/* 神秘服务器：绝对挂在登录服下方，不撑高这一列，
+   因此登录服仍然与主城服并排（垂直居中对齐不变） */
+.arch-col.is-entry > .arch-cell.is-mystery {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 20px);
+  width: 100%;
 }
 .arch-col.is-hub {
   translate: 0 14px;
@@ -826,6 +1006,72 @@ onBeforeUnmount(() => {
 .arch-node.is-mystery-node :deep(.cn-port) {
   letter-spacing: 0.12em;
   color: rgba(232, 238, 252, 0.5);
+}
+
+/* ===================== 悬停：右下角半透明大图标 ===================== */
+.arch-icon-ghost {
+  position: absolute;
+  right: 2.5%;
+  bottom: 4%;
+  z-index: 0;
+  width: clamp(230px, 27vw, 400px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(22px, 28px, 0) scale(0.94);
+  transition:
+    opacity 0.55s ease-out,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arch-icon-ghost.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.arch-icon-ghost img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.19;
+  filter: saturate(0.85) blur(0.6px);
+}
+
+/* ===================== 归档时压暗原架构 ===================== */
+.arch-tree.is-dimmed {
+  pointer-events: none;
+}
+
+.arch-tree.is-dimmed .arch-cell:not(.is-anchor) {
+  opacity: 0.2;
+  filter: grayscale(0.75) brightness(0.7) blur(1.4px);
+}
+
+.arch-header.is-faded {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.arch-tree.is-dimmed .arch-wires {
+  opacity: 0.2;
+}
+
+/* 已经在这个视图里了，入口和分区标题一起退场 */
+.arch-tree.is-dimmed .arch-archive-chip,
+.arch-tree.is-dimmed .arch-branch-title {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.arch-tree.is-dimmed .arch-cell.is-anchor {
+  z-index: 3;
+}
+
+.arch-tree .arch-cell,
+.arch-tree .arch-wires {
+  transition:
+    opacity 0.45s ease-out,
+    filter 0.45s ease-out;
 }
 
 /* ===================== 归档入口 ===================== */
@@ -874,14 +1120,48 @@ onBeforeUnmount(() => {
   line-height: 1;
 }
 
-/* ===================== 归档视图 ===================== */
+.ghost-wires {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ghost-wire {
+  fill: none;
+  stroke: rgba(167, 139, 250, 0.62);
+  stroke-width: 1.8;
+  stroke-dasharray: 6 10;
+  animation: ghostFade 4.2s ease-in-out infinite;
+}
+
+@keyframes ghostFade {
+  0%,
+  100% {
+    opacity: 0.05;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    opacity: 0.62;
+    stroke-dashoffset: -34;
+  }
+}
+
+/* ===================== 归档视图（浮现在原架构之上） ===================== */
 .arch-archive {
-  position: relative;
-  flex: 1;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+  padding: clamp(104px, 12vh, 126px) clamp(20px, 4.5vw, 64px) 0;
+  pointer-events: none;
+}
+
+.arch-archive .archive-head,
+.arch-archive .archive-field {
+  pointer-events: auto;
 }
 
 .archive-head {
@@ -940,9 +1220,24 @@ onBeforeUnmount(() => {
 .archive-float {
   position: absolute;
   width: clamp(252px, 21vw, 300px);
-  animation: floatFree var(--dur, 8s) ease-in-out infinite;
-  animation-delay: var(--delay, 0s);
-  will-change: transform;
+  /* 浮现：opacity / translate / scale / blur 各自独立，不与漂浮的 transform 打架 */
+  opacity: 0;
+  translate: 0 16px;
+  scale: 0.96;
+  filter: blur(6px);
+  animation:
+    emergeIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--in-delay, 0s) forwards,
+    floatFree var(--dur, 8s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes emergeIn {
+  to {
+    opacity: 0.98;
+    translate: 0 0;
+    scale: 1;
+    filter: blur(0);
+  }
 }
 
 @keyframes floatFree {
@@ -1060,6 +1355,22 @@ onBeforeUnmount(() => {
     width: 100%;
     /* 竖排时不倾斜，否则会压到右侧页指示器 */
     --rot: 0deg !important;
+  }
+
+  /* 手机端神秘服务器回到文档流，竖排时间线才连续 */
+  .arch-col.is-entry > .arch-cell.is-mystery {
+    position: static;
+    margin-top: 10px;
+  }
+
+  .arch-icon-ghost {
+    right: -8%;
+    bottom: 2%;
+    width: 62vw;
+  }
+
+  .arch-archive {
+    padding: 66px 10px 0 16px;
   }
 
   /* 每个节点指向导轨的横肢 */
