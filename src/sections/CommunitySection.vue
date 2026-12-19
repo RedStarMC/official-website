@@ -4,26 +4,13 @@
       class="relative h-screen w-full min-w-[320px] overflow-hidden"
       :style="{ background: 'linear-gradient(180deg, #692823 0%, #2d1b3d 45.71%, #1a1a2e 100%)' }"
   >
-    <!-- 背景大图 -->
-    <img
-        :src="bgImage"
-        alt=""
-        class="pointer-events-none absolute object-cover"
-        :style="{
-        left: '-43.33%',
-        top: '-11.23%',
-        width: '126.04%',
-        height: '174.8%',
-      }"
-    />
-
     <!-- 内容容器：水平居中 + 垂直居中（内容超高时可内部滚动） -->
-    <div class="absolute inset-0 z-10 overflow-y-auto">
-      <div class="flex min-h-full flex-col items-center justify-center" style="padding: 10vh 0 8vh;">
+    <div class="comm-scroll absolute inset-0 z-10 overflow-y-auto">
+      <div class="comm-body flex min-h-full flex-col items-center justify-center">
 
         <!-- 社区简介卡片 -->
         <div
-            class="flex flex-col rounded-lg border border-white/10 bg-white/5"
+            class="comm-about flex flex-col rounded-lg border border-white/10 bg-white/5"
             :class="cardAnim('center-up')"
             style="width: min(65.28%, 1000px);"
         >
@@ -63,10 +50,10 @@
         </div>
 
         <!-- 双列区 -->
-        <div class="flex items-stretch" style="width: min(65.28%, 1000px); gap: 2.13%; margin-top: clamp(16px, 2.5vh, 32px);">
+        <div class="comm-cols flex items-stretch" style="width: min(65.28%, 1000px); gap: 2.13%; margin-top: clamp(14px, 2vh, 26px);">
           <!-- 左：IP 信息卡 -->
           <div
-              class="flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/5"
+              class="comm-ip flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/5"
               :class="cardAnim('left')"
               style="width: 40%;"
           >
@@ -145,7 +132,7 @@
 
           <!-- 右：新闻卡 -->
           <div
-              class="flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/5"
+              class="comm-news flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/5"
               :class="cardAnim('right')"
               style="width: 57.87%;"
           >
@@ -171,7 +158,7 @@
             </div>
 
             <!-- News items（4 条可见，可滚动 + 可翻页，inner-scroll 阻止滚轮冒泡） -->
-            <div class="flex flex-col overflow-y-auto inner-scroll" style="margin-top: clamp(6px, 0.42vw, 8px); max-height: 196px; flex-shrink: 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent;">
+            <div class="comm-news-list flex flex-col overflow-y-auto inner-scroll" style="margin-top: clamp(6px, 0.42vw, 8px); max-height: 172px; flex-shrink: 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent;">
               <div
                   v-for="(news, i) in pagedNews"
                   :key="news.title + i"
@@ -232,9 +219,9 @@
 
         <!-- 快速链接 -->
         <div
-            class="flex flex-col rounded-lg border border-white/10 bg-white/5"
+            class="comm-links flex flex-col rounded-lg border border-white/10 bg-white/5"
             :class="cardAnim('center-down')"
-            style="width: min(65.28%, 1000px); margin-top: clamp(16px, 2.5vh, 32px);"
+            style="width: min(65.28%, 1000px); margin-top: clamp(14px, 2vh, 26px);"
         >
           <div class="flex items-center gap-2.5" style="padding: clamp(12px, 0.83vw, 16px);">
             <span class="w-1 rounded-full bg-brand-yellow" style="height: clamp(16px, 1.11vh, 20px);"></span>
@@ -245,7 +232,7 @@
               快速链接
             </span>
           </div>
-          <div class="flex" style="gap: 2%; padding: 0 clamp(12px, 0.83vw, 16px) clamp(12px, 0.83vw, 16px);">
+          <div class="comm-links-row flex" style="gap: 2%; padding: 0 clamp(12px, 0.83vw, 16px) clamp(12px, 0.83vw, 16px);">
             <a
                 v-for="(link, li) in quickLinks"
                 :key="link.label"
@@ -273,7 +260,7 @@
     <!-- /内容容器 -->
 
     <!-- 滚动提示（带弹跳动效，与第一页一致） -->
-    <div class="absolute z-20 cursor-pointer animate-bounce-soft" style="left: 50%; bottom: 3vh; transform: translateX(-50%);" @click="emit('next')">
+    <div class="comm-hint absolute z-20 cursor-pointer animate-bounce-soft" style="left: 50%; bottom: 3vh; transform: translateX(-50%);" @click="emit('next')">
       <ScrollIndicator :icon-src="scrollIcon" />
     </div>
   </section>
@@ -355,7 +342,6 @@ function iconAnim(): string {
   return 'opacity-0'
 }
 
-const bgImage = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80948901549/bc41/a27c/548a/a270c6f8c9c9ec6e453493d2b0ec0282.png'
 const arrowIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902105400/fca1/b1d0/17ea/7a2a9fe4a29dd219b81ff4f35a051014.png'
 const javaIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902108014/1c2e/4138/10f5/7f16b8ec11eba55f03f5affbdc837e35.png'
 const backupIcon = 'https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902108070/238a/162b/67ba/e8f62dd99db8b43f15eb4bdcc87fe7a8.png'
@@ -649,5 +635,72 @@ async function copyToClipboard(text: string, key: string) {
 }
 .copy-btn:active {
   transform: scale(0.95);
+}
+
+/* ===== 移动端：全部单列，卡片接近满宽 ===== */
+/* 新闻列表底部渐隐，提示还能继续滚 */
+.comm-news-list {
+  -webkit-mask-image: linear-gradient(180deg, #000 74%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(180deg, #000 74%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* 桌面端：上下留白按屏高收一档，内容刚好落在 100vh 内，避免出现内部滚动 */
+@media (min-width: 768px) {
+  .comm-body {
+    padding: clamp(72px, 7.6vh, 92px) 0 clamp(72px, 7.4vh, 88px);
+  }
+}
+
+@media (max-width: 767px) {
+  .comm-body {
+    padding: 76px 0 84px !important;
+    justify-content: flex-start !important;
+  }
+
+  /* 背景大星图在窄屏上收小、压暗，别抢卡片 */
+
+  .comm-hint {
+    bottom: 1.6vh !important;
+  }
+
+  .comm-about,
+  .comm-cols,
+  .comm-links {
+    width: 90% !important;
+  }
+
+  /* 内容区不压住底部滚动提示 */
+  .comm-scroll {
+    bottom: 62px !important;
+  }
+
+  .comm-cols {
+    flex-direction: column;
+    gap: 12px !important;
+  }
+
+  .comm-ip,
+  .comm-news {
+    width: 100% !important;
+  }
+
+  .comm-about p {
+    letter-spacing: 0.02em !important;
+    width: 92% !important;
+  }
+
+  .comm-links-row {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 8px;
+  }
+
+  .comm-links-row > a {
+    width: 48% !important;
+  }
+
+  .comm-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
 }
 </style>

@@ -1,6 +1,8 @@
 /* src/assets/styles/reset.css */
 
 @import "tailwindcss";
+@import "tw-animate-css";
+@plugin "tailwindcss-motion";
 
 @theme {
     --color-brand-red: #e53935;
@@ -88,4 +90,37 @@ input,
 textarea,
 select {
     font: inherit;
+}
+
+/* ===== 全站隐藏滚动条（保留滚动能力） ===== */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* 架构页打开卡片详情时，导航与页指示器让位（否则会盖住右侧面板） */
+body.arch-detail-open .animate-nav-drop,
+body.arch-detail-open .page-indicator {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.24s ease-out;
 }

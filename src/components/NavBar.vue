@@ -10,23 +10,24 @@
     "
   >
     <div
-      class="flex h-[90px] w-full items-center justify-between"
+      class="nav-inner flex h-[90px] w-full items-center justify-between"
       style="padding-left: 5vw; padding-right: 5vw;"
     >
       <!-- Logo -->
       <a href="#" class="flex items-center gap-3">
         <div
-          class="flex items-center justify-center rounded-2xl bg-brand-red shadow-sm"
+          class="nav-logo-box flex items-center justify-center rounded-2xl bg-brand-red shadow-sm"
           style="width: clamp(48px, 3.47vw, 56px); height: clamp(48px, 3.47vw, 56px);"
         >
           <img
             src="https://seal-img.nos-jd.163yun.com/obj/w5rCgMKVw6DCmGzCmsK-/80902098673/4055/0d4c/e047/80908cf29da28a539c89ccc224d02549.png"
             alt="logo"
+            class="nav-logo-img"
             style="width: clamp(28px, 2.08vw, 34px); height: clamp(28px, 2.08vw, 34px);"
           />
         </div>
         <div
-          class="flex items-center font-bebas tracking-[1px] text-brand-dark"
+          class="nav-brand flex items-center font-bebas tracking-[1px] text-brand-dark"
           style="font-size: clamp(26px, 2.22vw, 34px); line-height: 1;"
         >
           <span class="text-brand-red">RED</span>
@@ -35,7 +36,7 @@
         </div>
       </a>
 
-      <div class="flex items-center gap-8 lg:gap-10">
+      <div class="nav-actions flex items-center gap-8 lg:gap-10">
         <!-- 导航链接 -->
         <ul class="hidden md:flex items-center gap-8 lg:gap-9">
           <li v-for="(item, index) in navItems" :key="item.id">
@@ -74,7 +75,7 @@
           <button
             v-for="(icon, i) in iconButtons"
             :key="i"
-            class="animate-icon-pop flex h-10 w-10 items-center justify-center rounded-full bg-black/5 transition duration-300 hover:bg-black/10 hover:scale-105 active:scale-95"
+            class="nav-icon animate-icon-pop flex h-10 w-10 items-center justify-center rounded-full bg-black/5 transition duration-300 hover:bg-black/10 hover:scale-105 active:scale-95"
             :style="{ animationDelay: `${0.5 + i * 0.08}s` }"
           >
             <img :src="icon.src" :alt="icon.alt" class="h-5 w-5" />
@@ -168,5 +169,47 @@ function handleNavClick(index: number) {
 
 .animate-icon-pop {
   animation: iconPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ===== 移动端：导航压到 64px，避免按钮被裁切 ===== */
+@media (max-width: 767px) {
+  .nav-inner {
+    height: 64px !important;
+    padding-left: 4.5vw !important;
+    padding-right: 4.5vw !important;
+  }
+
+  .nav-logo-box {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+  }
+
+  .nav-logo-img {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  .nav-brand {
+    font-size: 20px !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  .nav-actions {
+    gap: 8px !important;
+  }
+
+  .nav-icon {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .nav-icon img {
+    width: 16px !important;
+    height: 16px !important;
+    /* 手机端渐变白度更高，白色图标几乎看不见，压成深色 */
+    filter: brightness(0);
+    opacity: 0.7;
+  }
 }
 </style>
